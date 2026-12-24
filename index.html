@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2 Game Interaktif Pameran TikTok</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #090d16;
+            color: white;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+        .btn-arcade {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-6px, 4px); }
+            50% { transform: translate(6px, -4px); }
+            75% { transform: translate(-4px, -3px); }
+        }
+        .screen-shake {
+            animation: shake 0.22s ease-in-out;
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- ================= KANVAS ANIMASI PENUH ================= -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ================= HUD (PAPAN MARKAH) ================= -->
+    <div id="hud" class="hidden fixed top-0 left-0 right-0 p-3 sm:p-4 flex justify-between items-center z-20 pointer-events-none">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button onclick="backToMenu()" class="bg-slate-800/85 hover:bg-slate-700 border border-slate-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+                ← Menu
+            </button>
+            <div class="bg-slate-900/85 border border-amber-400/70 px-3 py-1 rounded-xl text-amber-300 font-bold text-sm sm:text-base shadow">
+                ⭐ <span id="scoreDisplay">0</span>
+            </div>
+            <div id="comboBadge" class="hidden bg-pink-600 px-2.5 py-1 rounded-xl text-white font-bold text-xs sm:text-sm animate-bounce">
+                x2 COMBO!
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="bg-slate-900/85 border border-rose-400/70 px-3 py-1 rounded-xl text-rose-300 font-bold text-sm sm:text-base">
+                <span id="livesDisplay">❤️❤️❤️</span>
+            </div>
+            <div class="bg-slate-900/85 border border-cyan-400/70 px-3 py-1 rounded-xl text-cyan-300 font-bold text-sm sm:text-base">
+                ⏱️ <span id="timeDisplay">45</span>s
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MENU UTAMA (2 PILIHAN GAME) ================= -->
+    <div id="menuOverlay" class="fixed inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/60 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-2xl w-full text-center">
+            <span class="inline-block bg-gradient-to-r from-rose-500 to-cyan-400 text-white text-xs font-bold px-4 py-1 rounded-full mb-3 uppercase tracking-wider">
+                Pameran Universiti • Arcade 2D
+            </span>
+            <h1 class="text-2xl sm:text-4xl font-bold leading-tight mb-2">
+                Interaksi TikTok &<br><span class="text-cyan-400">Persepsi Kaum Melayu</span>
+            </h1>
+            <p class="text-slate-300 text-sm mb-6">
+                Pilih salah satu permainan penuh animasi di bawah untuk menguji kepekaan & refleks anda!
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                <!-- Pilihan Game 1: Libas Stereotaip -->
+                <button onclick="startGame('slice')" class="btn-arcade bg-gradient-to-b from-rose-500 to-pink-700 hover:from-rose-400 hover:to-pink-600 border-2 border-rose-300 rounded-2xl p-5 text-white flex flex-col items-center">
+                    <span class="text-5xl mb-2">⚔️</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-rose-200">Game 1</span>
+                    <span class="text-xl font-bold mt-0.5">Libas Stereotaip!</span>
+                    <span class="text-xs text-rose-100 mt-2">
+                        Leret jari/tetikus untuk membelah gelembung merah (stereotaip). Elakkan gelembung hijau!
+                    </span>
+                </button>
+
+                <!-- Pilihan Game 2: Pejuang Komen TikTok -->
+                <button onclick="startGame('shoot')" class="btn-arcade bg-gradient-to-b from-cyan-500 to-blue-700 hover:from-cyan-400 hover:to-blue-600 border-2 border-cyan-300 rounded-2xl p-5 text-white flex flex-col items-center">
+                    <span class="text-5xl mb-2">🚀</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-200">Game 2</span>
+                    <span class="text-xl font-bold mt-0.5">Pejuang Komen!</span>
+                    <span class="text-xs text-cyan-100 mt-2">
+                        Kawal kapal perisai digital & tembak jatuh meteor stereotaip dengan laser neon.
+                    </span>
+                </button>
+            </div>
+
+            <button onclick="openQRModal()" class="w-full sm:w-auto px-6 bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm py-3 rounded-2xl border border-slate-600 transition">
+                📲 Jana Kod QR Pameran
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= SKRIN KEPUTUSAN AKHIR ================= -->
+    <div id="resultOverlay" class="hidden fixed inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-amber-400/60">
+            <div id="resultEmoji" class="text-6xl mb-2">🏆</div>
+            <h2 id="resultTitle" class="text-2xl sm:text-3xl font-bold text-white mb-1">Permainan Tamat!</h2>
+            <p class="text-slate-400 text-sm mb-4">Laporan prestasi anda:</p>
+
+            <div class="bg-slate-800/90 border border-slate-600 rounded-2xl p-4 mb-4">
+                <div class="text-xs text-cyan-400 font-bold uppercase">Markah Akhir</div>
+                <div id="finalScore" class="text-5xl font-bold text-amber-400 my-1">0</div>
+                <div id="finalStats" class="text-xs sm:text-sm text-slate-300">
+                    Stereotaip Ditepis: 0 | Kombo Terbaik: x0
+                </div>
+            </div>
+
+            <p id="finalMsg" class="text-sm font-semibold text-emerald-200 bg-emerald-950/60 border border-emerald-500/40 p-3 rounded-xl mb-5">
+                Mesej refleksi akan muncul di sini.
+            </p>
+
+            <div class="space-y-3">
+                <button id="replayBtn" class="btn-arcade w-full bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-bold py-3 rounded-2xl">
+                    🔄 Main Semula
+                </button>
+                <button onclick="backToMenu()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-2xl border border-slate-600 text-sm">
+                    🏠 Pilih Game Lain
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL PENJANA KOD QR ================= -->
+    <div id="qrModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white text-slate-800 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-cyan-400">
+            <h3 class="text-xl font-bold text-slate-900 mb-1">📲 Kod QR Permainan</h3>
+            <p class="text-xs text-slate-500 mb-4">
+                Masukkan pautan laman web permainan anda (contohnya selepas dimuat naik ke Netlify Drop / GitHub Pages) untuk menjana Kod QR bagi pengunjung.
+            </p>
+            <input id="qrUrlInput" type="text" placeholder="https://nama-game-anda.netlify.app"
+                class="w-full px-3 py-2.5 text-sm border-2 border-slate-300 rounded-xl mb-3 focus:outline-none focus:border-cyan-500">
+            <button onclick="generateQR()" class="w-full bg-cyan-500 hover:bg-cyan-400 text-white font-bold py-2.5 rounded-xl mb-4 shadow">
+                Jana Kod QR
+            </button>
+            <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center mb-4">
+                <img id="qrImage" src="" alt="Kod QR" class="w-48 h-48 object-contain rounded-lg hidden">
+                <p id="qrPlaceholder" class="text-xs text-slate-400">Masukkan pautan di atas & tekan Jana Kod QR</p>
+            </div>
+            <button onclick="closeQRModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 rounded-xl text-sm">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ================= SETUP KANVAS =================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let W = window.innerWidth, H = window.innerHeight;
+
+        function resizeCanvas() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+            player.y = H - 85;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ================= DATA SITUASI =================
+        const stereotypeList = [
+            "Melayu semua malas",
+            "Tak pandai berniaga",
+            "Duduk kampung saja",
+            "Suka dengki orang",
+            "Mudah percaya fitnah",
+            "Perempuan ke dapur",
+            "Tak sesuai bidang AI",
+            "Cuma tahu berhibur"
+        ];
+        const positiveList = [
+            "Budi bahasa mulia",
+            "Hormat semua kaum",
+            "Semak fakta dulu",
+            "Sokong konten ilmu",
+            "Bersatu padu",
+            "Tegur secara sopan",
+            "Hargai budaya kita",
+            "Bijak media sosial"
+        ];
+
+        // ================= AUDIO (WEB AUDIO API) =================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSFX(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (type === 'shoot') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(620, now);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.start(now); osc.stop(now + 0.07);
+            } else if (type === 'slice' || type === 'boom') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(type === 'slice' ? 420 : 190, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.16);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.start(now); osc.stop(now + 0.18);
+            } else if (type === 'wrong') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.linearRampToValueAtTime(85, now + 0.18);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            }
+        }
+
+        // ================= PEMBOLEHUBAH GLOBAL =================
+        let mode = 'menu'; // 'menu' | 'slice' | 'shoot'
+        let isPlaying = false;
+        let score = 0, lives = 3, timeLeft = 45;
+        let combo = 0, bestCombo = 0, hitCount = 0;
+        let spawnTimer = 0, shootCooldown = 0;
+        let timerInterval = null;
+
+        let stars = [];
+        let targets = [];
+        let bullets = [];
+        let particles = [];
+        let floatingTexts = [];
+        let sliceTrail = [];
+        let isPointerDown = false;
+        let keys = {};
+
+        const player = { x: W / 2, y: H - 85, targetX: W / 2 };
+
+        for (let i = 0; i < 65; i++) {
+            stars.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: Math.random() * 2 + 0.8,
+                speed: Math.random() * 1.4 + 0.4,
+                alpha: Math.random() * 0.7 + 0.3
+            });
+        }
+
+        // ================= KAWALAN SENTUHAN & TETIKUS =================
+        window.addEventListener('keydown', e => keys[e.key] = true);
+        window.addEventListener('keyup', e => keys[e.key] = false);
+
+        function handlePointerMove(x, y) {
+            if (!isPlaying) return;
+            if (mode === 'shoot') {
+                player.targetX = x;
+            } else if (mode === 'slice' && isPointerDown) {
+                sliceTrail.push({ x, y, life: 1 });
+                checkSliceCollision(x, y);
+            }
+        }
+
+        canvas.addEventListener('mousedown', e => {
+            isPointerDown = true;
+            if (mode === 'slice' && isPlaying) {
+                sliceTrail.push({ x: e.clientX, y: e.clientY, life: 1 });
+                checkSliceCollision(e.clientX, e.clientY);
+            }
+        });
+        window.addEventListener('mouseup', () => isPointerDown = false);
+        canvas.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+
+        canvas.addEventListener('touchstart', e => {
+            isPointerDown = true;
+            const t = e.touches[0];
+            if (mode === 'shoot') player.targetX = t.clientX;
+            if (mode === 'slice' && isPlaying) {
+                sliceTrail.push({ x: t.clientX, y: t.clientY, life: 1 });
+                checkSliceCollision(t.clientX, t.clientY);
+            }
+        });
+        window.addEventListener('touchend', () => isPointerDown = false);
+        canvas.addEventListener('touchmove', e => {
+            if (isPlaying) {
+                e.preventDefault();
+                const t = e.touches[0];
+                handlePointerMove(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        // ================= FUNGSI PERMAINAN =================
+        function startGame(selectedMode) {
+            resizeCanvas();
+            mode = selectedMode;
+            isPlaying = true;
+            score = 0; lives = 3; timeLeft = 45;
+            combo = 0; bestCombo = 0; hitCount = 0;
+            targets = []; bullets = []; particles = []; floatingTexts = []; sliceTrail = [];
+            player.x = W / 2; player.targetX = W / 2;
+            spawnTimer = 10;
+
+            document.getElementById('menuOverlay').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            updateHUD();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isPlaying) return;
+                timeLeft--;
+                updateHUD();
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function backToMenu() {
+            isPlaying = false;
+            mode = 'menu';
+            clearInterval(timerInterval);
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+            document.getElementById('menuOverlay').classList.remove('hidden');
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.remove('hidden');
+
+            document.getElementById('resultTitle').textContent = mode === 'slice' ? 'Tamat: Libas Stereotaip!' : 'Tamat: Pejuang Komen!';
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalStats').textContent = `Stereotaip Ditepis: ${hitCount}  |  Kombo Terbaik: x${bestCombo}`;
+
+            const msg = document.getElementById('finalMsg');
+            const emoji = document.getElementById('resultEmoji');
+            if (score >= 120) {
+                emoji.textContent = "🏆";
+                msg.textContent = "Luar biasa! Anda sangat pantas menepis stereotaip dan menjaga adab di media sosial!";
+            } else if (score >= 60) {
+                emoji.textContent = "🌟";
+                msg.textContent = "Mantap! Refleks dan kepekaan anda terhadap komen negatif sangat baik.";
+            } else {
+                emoji.textContent = "💡";
+                msg.textContent = "Cubaan yang baik! Cuba lagi dan fokus musnahkan gelembung merah (stereotaip) sahaja.";
+            }
+
+            document.getElementById('replayBtn').onclick = () => startGame(mode);
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('timeDisplay').textContent = timeLeft;
+            document.getElementById('livesDisplay').textContent = '❤️'.repeat(Math.max(0, lives));
+            const cb = document.getElementById('comboBadge');
+            if (combo >= 2) {
+                cb.textContent = `x${combo} COMBO!`;
+                cb.classList.remove('hidden');
+            } else {
+                cb.classList.add('hidden');
+            }
+        }
+
+        function triggerShake() {
+            document.body.classList.remove('screen-shake');
+            void document.body.offsetWidth;
+            document.body.classList.add('screen-shake');
+        }
+
+        function spawnParticles(x, y, color, count = 20) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 6 + 2;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    life: 1,
+                    decay: Math.random() * 0.03 + 0.025,
+                    r: Math.random() * 5 + 2,
+                    color
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 1 });
+        }
+
+        function spawnTarget() {
+            const isBad = Math.random() > 0.3;
+            const list = isBad ? stereotypeList : positiveList;
+            const text = list[Math.floor(Math.random() * list.length)];
+            const radius = Math.min(72, Math.max(52, W * 0.12));
+
+            if (mode === 'slice') {
+                // Terbang naik dari bawah seperti Fruit Ninja
+                const startX = Math.random() * (W - radius * 2 - 20) + radius + 10;
+                const vx = (W / 2 - startX) * 0.008 + (Math.random() - 0.5) * 1.6;
+                const vy = -(Math.random() * 3.5 + 12.2 + (H > 750 ? 1.8 : 0));
+                targets.push({ x: startX, y: H + radius, vx, vy, r: radius, isBad, text, gravity: 0.24 });
+            } else {
+                // Turun dari atas seperti Space Shooter
+                targets.push({
+                    x: Math.random() * (W - radius * 2 - 20) + radius + 10,
+                    y: -radius,
+                    vx: 0,
+                    vy: 1.7 + Math.random() * 1.4,
+                    r: radius,
+                    isBad,
+                    text,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function checkSliceCollision(px, py) {
+            for (let i = targets.length - 1; i >= 0; i--) {
+                const t = targets[i];
+                if (Math.hypot(px - t.x, py - t.y) < t.r + 8) {
+                    if (t.isBad) {
+                        combo++;
+                        if (combo > bestCombo) bestCombo = combo;
+                        hitCount++;
+                        const pts = 10 + (combo >= 3 ? 5 : 0);
+                        score += pts;
+                        playSFX('slice');
+                        spawnParticles(t.x, t.y, '#fb7185', 22);
+                        spawnFloatingText(t.x, t.y, `+${pts}`, '#fde047');
+                    } else {
+                        combo = 0;
+                        score = Math.max(0, score - 5);
+                        playSFX('wrong');
+                        triggerShake();
+                        spawnParticles(t.x, t.y, '#34d399', 16);
+                        spawnFloatingText(t.x, t.y, '-5 Positif!', '#fb7185');
+                    }
+                    updateHUD();
+                    targets.splice(i, 1);
+                }
+            }
+        }
+
+        function drawBubble(x, y, r, isBad, text) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fillStyle = isBad ? 'rgba(225, 29, 72, 0.3)' : 'rgba(16, 185, 129, 0.3)';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = isBad ? '#fb7185' : '#34d399';
+            ctx.shadowColor = isBad ? '#f43f5e' : '#10b981';
+            ctx.shadowBlur = 16;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.max(11, Math.min(14, r * 0.22))}px Fredoka, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const words = text.split(' ');
+            if (words.length >= 3) {
+                const mid = Math.ceil(words.length / 2);
+                ctx.fillText(words.slice(0, mid).join(' '), 0, -9);
+                ctx.fillText(words.slice(mid).join(' '), 0, 10);
+            } else {
+                ctx.fillText(text, 0, 0);
+            }
+            ctx.restore();
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            const flameH = 14 + Math.random() * 10;
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(-12, 18); ctx.lineTo(12, 18); ctx.lineTo(0, 18 + flameH);
+            ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = '#0ea5e9';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, -28); ctx.lineTo(28, 18); ctx.lineTo(10, 12);
+            ctx.lineTo(-10, 12); ctx.lineTo(-28, 18);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(0, -2, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        // ================= GELUNG ANIMASI UTAMA =================
+        function gameLoop() {
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            if (mode === 'slice') {
+                grad.addColorStop(0, '#1e1b4b');
+                grad.addColorStop(1, '#3b0764');
+            } else {
+                grad.addColorStop(0, '#090d16');
+                grad.addColorStop(1, '#1e1b4b');
+            }
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Bintang bergerak
+            stars.forEach(s => {
+                s.y += s.speed;
+                if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (isPlaying) {
+                spawnTimer--;
+                if (spawnTimer <= 0) {
+                    spawnTarget();
+                    spawnTimer = mode === 'slice' ? Math.max(40, 68 - Math.floor(score / 30)) : Math.max(42, 74 - Math.floor(score / 25));
+                }
+
+                if (mode === 'shoot') {
+                    if (keys['ArrowLeft'] || keys['a']) player.targetX -= 9;
+                    if (keys['ArrowRight'] || keys['d']) player.targetX += 9;
+                    player.targetX = Math.max(36, Math.min(W - 36, player.targetX));
+                    player.x += (player.targetX - player.x) * 0.2;
+
+                    shootCooldown--;
+                    if (shootCooldown <= 0) {
+                        bullets.push({ x: player.x, y: player.y - 30, speed: 12 });
+                        playSFX('shoot');
+                        shootCooldown = 14;
+                    }
+
+                    for (let i = bullets.length - 1; i >= 0; i--) {
+                        const b = bullets[i];
+                        b.y -= b.speed;
+                        ctx.fillStyle = '#22d3ee';
+                        ctx.shadowColor = '#22d3ee';
+                        ctx.shadowBlur = 12;
+                        ctx.fillRect(b.x - 4, b.y - 12, 8, 22);
+                        ctx.shadowBlur = 0;
+                        if (b.y < -20) bullets.splice(i, 1);
+                    }
+                    drawPlayer();
+                }
+
+                // Kemas kini sasaran
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    const t = targets[i];
+                    let drawX = t.x;
+
+                    if (mode === 'slice') {
+                        t.x += t.vx;
+                        t.y += t.vy;
+                        t.vy += t.gravity;
+                        drawX = t.x;
+                        drawBubble(drawX, t.y, t.r, t.isBad, t.text);
+
+                        if (t.vy > 0 && t.y - t.r > H + 10) {
+                            if (t.isBad) {
+                                lives--; combo = 0; playSFX('wrong'); triggerShake(); updateHUD();
+                                if (lives <= 0) { endGame(); return requestAnimationFrame(gameLoop); }
+                            }
+                            targets.splice(i, 1);
+                        }
+                    } else {
+                        t.y += t.vy;
+                        t.wobble += 0.04;
+                        drawX = t.x + Math.sin(t.wobble) * 14;
+                        drawBubble(drawX, t.y, t.r, t.isBad, t.text);
+
+                        let hit = false;
+                        for (let j = bullets.length - 1; j >= 0; j--) {
+                            const b = bullets[j];
+                            if (Math.hypot(b.x - drawX, b.y - t.y) < t.r + 6) {
+                                bullets.splice(j, 1);
+                                hit = true;
+                                if (t.isBad) {
+                                    combo++;
+                                    if (combo > bestCombo) bestCombo = combo;
+                                    hitCount++;
+                                    const pts = 10 + (combo >= 3 ? 5 : 0);
+                                    score += pts;
+                                    playSFX('boom');
+                                    spawnParticles(drawX, t.y, '#fb7185', 22);
+                                    spawnFloatingText(drawX, t.y, `+${pts}`, '#fde047');
+                                } else {
+                                    combo = 0;
+                                    score = Math.max(0, score - 5);
+                                    playSFX('wrong');
+                                    triggerShake();
+                                    spawnParticles(drawX, t.y, '#34d399', 16);
+                                    spawnFloatingText(drawX, t.y, '-5 Positif!', '#fb7185');
+                                }
+                                updateHUD();
+                                targets.splice(i, 1);
+                                break;
+                            }
+                        }
+                        if (hit) continue;
+
+                        if (t.y - t.r > H) {
+                            if (t.isBad) {
+                                lives--; combo = 0; playSFX('wrong'); triggerShake(); updateHUD();
+                                if (lives <= 0) { endGame(); return requestAnimationFrame(gameLoop); }
+                            }
+                            targets.splice(i, 1);
+                        }
+                    }
+                }
+
+                // Lukis jejak pedang (Slice Trail) untuk Game 1
+                if (mode === 'slice' && sliceTrail.length > 1) {
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    for (let i = 1; i < sliceTrail.length; i++) {
+                        const p1 = sliceTrail[i - 1], p2 = sliceTrail[i];
+                        ctx.strokeStyle = `rgba(56, 189, 248, ${p2.life})`;
+                        ctx.lineWidth = p2.life * 10;
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+                for (let i = sliceTrail.length - 1; i >= 0; i--) {
+                    sliceTrail[i].life -= 0.08;
+                    if (sliceTrail[i].life <= 0) sliceTrail.splice(i, 1);
+                }
+            }
+
+            // Partikel letupan
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Teks terapung
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 1.6; ft.life -= 0.025;
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 20px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.globalAlpha = 1;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ================= PENJANA KOD QR =================
+        const qrModal = document.getElementById('qrModal');
+        const qrUrlInput = document.getElementById('qrUrlInput');
+        const qrImage = document.getElementById('qrImage');
+        const qrPlaceholder = document.getElementById('qrPlaceholder');
+
+        function openQRModal() {
+            if (!qrUrlInput.value && window.location.href.startsWith('http') && !window.location.href.includes('usercontent')) {
+                qrUrlInput.value = window.location.href;
+                generateQR();
+            }
+            qrModal.classList.remove('hidden');
+        }
+        function closeQRModal() { qrModal.classList.add('hidden'); }
+        function generateQR() {
+            const url = qrUrlInput.value.trim();
+            if (!url) {
+                qrPlaceholder.textContent = "Sila masukkan pautan URL yang sah!";
+                qrImage.classList.add('hidden');
+                qrPlaceholder.classList.remove('hidden');
+                return;
+            }
+            qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url)}`;
+            qrImage.classList.remove('hidden');
+            qrPlaceholder.classList.add('hidden');
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
