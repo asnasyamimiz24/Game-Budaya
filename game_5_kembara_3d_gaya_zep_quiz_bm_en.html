@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game 5: Kembara 3D (ZEP Quiz Style)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #38bdf8;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .cartoon-card {
+            background: #ffffff;
+            border: 4px solid #1e293b;
+            box-shadow: 0 8px 0 #1e293b;
+        }
+        .btn-cartoon {
+            border: 3px solid #1e293b;
+            box-shadow: 0 5px 0 #1e293b;
+            transition: all 0.1s ease;
+        }
+        .btn-cartoon:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #1e293b;
+        }
+        .dpad-btn {
+            background: rgba(255, 255, 255, 0.85);
+            border: 3px solid #1e293b;
+            box-shadow: 0 4px 0 #1e293b;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: #1e293b;
+        }
+        .dpad-btn:active {
+            background: #fde047;
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1e293b;
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- ================= KANVAS 3D ================= -->
+    <div id="canvas-container" class="w-screen h-screen"></div>
+
+    <!-- ================= HUD ATAS ================= -->
+    <div class="fixed top-0 left-0 right-0 p-3 flex items-center justify-between gap-2 z-20 pointer-events-none">
+        <div class="flex gap-1.5 pointer-events-auto">
+            <button onclick="setLanguage('ms')" id="langMsBtn" class="px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 shadow">
+                🇲🇾 BM
+            </button>
+            <button onclick="setLanguage('en')" id="langEnBtn" class="px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-600 bg-white/90 text-slate-700">
+                🇬🇧 EN
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-amber-300 border-3 border-slate-900 px-3 py-1 rounded-xl text-slate-900 font-bold text-sm shadow">
+                ⭐ <span id="scoreDisplay">0</span>
+            </div>
+            <div class="bg-emerald-200 border-3 border-slate-900 px-3 py-1 rounded-xl text-emerald-950 font-bold text-sm shadow">
+                🚩 <span id="doneDisplay">0</span>/7
+            </div>
+            <button onclick="openQRModal()" class="bg-white border-3 border-slate-900 px-2.5 py-1 rounded-xl text-xs font-bold shadow hover:bg-slate-100">
+                📲 QR
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= ARAHAN RINGKAS ================= -->
+    <div id="hintBanner" class="fixed top-14 left-1/2 -translate-x-1/2 bg-white/90 border-3 border-slate-900 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-slate-900 shadow z-20 pointer-events-none whitespace-nowrap">
+        🚶 Gerakkan watak ke zon bercahaya!
+    </div>
+
+    <!-- ================= KAWALAN D-PAD TELEFON ================= -->
+    <div id="controlsOverlay" class="fixed bottom-5 left-5 z-20 grid grid-cols-3 gap-1.5 w-36 h-36">
+        <div></div>
+        <button class="dpad-btn" id="btnUp">⬆️</button>
+        <div></div>
+        <button class="dpad-btn" id="btnLeft">⬅️</button>
+        <button class="dpad-btn" id="btnDown">⬇️</button>
+        <button class="dpad-btn" id="btnRight">➡️</button>
+    </div>
+
+    <div class="fixed bottom-6 right-5 z-20">
+        <button id="btnJump" class="btn-cartoon w-16 h-16 rounded-full bg-amber-300 hover:bg-amber-200 text-2xl font-bold flex items-center justify-center">
+            🦘
+        </button>
+    </div>
+
+    <!-- ================= SKRIN MULA ================= -->
+    <div id="startModal" class="fixed inset-0 bg-sky-900/45 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="cartoon-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center">
+            <div class="text-6xl mb-2">🧑‍🚀🗺️</div>
+            <span id="badgeText" class="inline-block bg-rose-500 text-white border-2 border-slate-900 text-xs font-bold px-3 py-0.5 rounded-full uppercase mb-2">
+                Game 5 • Dunia 3D Gaya ZEP Quiz
+            </span>
+            <h1 id="titleText" class="text-3xl font-bold text-slate-900 mb-2">
+                Kembara <span class="text-indigo-600">Fakta 3D!</span>
+            </h1>
+            <p id="descText" class="text-slate-600 text-sm font-semibold mb-5 leading-relaxed">
+                Gerakkan watak kartun 3D anda mengelilingi pulau menggunakan <b>WASD / Anak Panah</b> (atau butang di skrin telefon) dan masuk ke <b>7 Zon Bercahaya</b> untuk menjawab kuiz!
+            </p>
+            <button onclick="startGame()" id="startBtn" class="btn-cartoon w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-bold text-lg py-3.5 rounded-2xl">
+                ▶️ Mula Jelajah 3D!
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL SOALAN DESTINASI ================= -->
+    <div id="questionModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="cartoon-card rounded-3xl p-5 sm:p-6 max-w-md w-full text-center">
+            <div id="qDestIcon" class="text-5xl mb-1">📍</div>
+            <span id="qDestName" class="inline-block bg-indigo-100 border-2 border-indigo-400 text-indigo-900 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                Zon 1
+            </span>
+            <p id="qText" class="text-slate-900 font-bold text-base sm:text-lg leading-snug mb-4">
+                Soalan akan muncul di sini.
+            </p>
+            <div id="qOptions" class="space-y-2.5 text-left"></div>
+            <div id="qFeedback" class="hidden mt-3 p-3 rounded-2xl text-sm font-bold border-2"></div>
+            <button id="qNextBtn" onclick="closeQuestion()" class="hidden btn-cartoon w-full mt-4 bg-sky-400 hover:bg-sky-300 text-slate-900 font-bold py-2.5 rounded-xl">
+                Teruskan Jelajah ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL TAMAT ================= -->
+    <div id="resultModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="cartoon-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center">
+            <div class="text-6xl mb-2">🏆</div>
+            <h2 id="resTitle" class="text-3xl font-bold text-slate-900 mb-1">Misi 3D Tamat!</h2>
+            <p id="resSub" class="text-slate-600 text-sm font-semibold mb-4">Anda berjaya menakluki kesemua 7 zon!</p>
+            <div class="bg-amber-100 border-4 border-slate-900 rounded-2xl p-4 mb-4">
+                <div id="resScoreLabel" class="text-xs font-bold uppercase text-slate-700">Markah Akhir</div>
+                <div id="finalScore" class="text-5xl font-bold text-amber-600 my-1">0</div>
+                <div id="finalStats" class="text-xs sm:text-sm font-bold text-slate-700">Betul: 0 | Salah: 0</div>
+            </div>
+            <p id="resMsg" class="text-sm font-bold text-emerald-800 bg-emerald-100 border-2 border-emerald-500 p-3 rounded-xl mb-5"></p>
+            <div class="space-y-2.5">
+                <button onclick="resetGame()" id="replayBtn" class="btn-cartoon w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-bold py-3 rounded-2xl">
+                    🔄 Main Semula
+                </button>
+                <button onclick="openQRModal()" id="resQrBtn" class="btn-cartoon w-full bg-amber-300 hover:bg-amber-200 text-slate-900 font-bold py-2.5 rounded-2xl text-sm">
+                    📲 Jana Kod QR Pameran
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL QR ================= -->
+    <div id="qrModal" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="cartoon-card rounded-3xl p-6 max-w-sm w-full text-center">
+            <h3 id="qrTitle" class="text-xl font-bold text-slate-900 mb-1">📲 Kod QR Game 5 (3D)</h3>
+            <p id="qrDesc" class="text-xs text-slate-600 mb-4 font-semibold">Masukkan pautan GitHub Pages / Netlify fail ini untuk menjana Kod QR.</p>
+            <input id="qrUrlInput" type="text" placeholder="https://username.github.io/game5"
+                class="w-full px-3 py-2.5 text-sm border-4 border-slate-900 rounded-xl mb-3 focus:outline-none">
+            <button onclick="generateQR()" id="qrGenBtn" class="btn-cartoon w-full bg-sky-400 hover:bg-sky-300 text-slate-900 font-bold py-2.5 rounded-xl mb-4">
+                Jana Kod QR
+            </button>
+            <div class="bg-slate-50 border-4 border-dashed border-slate-400 rounded-2xl p-4 flex flex-col items-center justify-center mb-4">
+                <img id="qrImage" src="" alt="Kod QR" class="w-48 h-48 object-contain rounded-lg hidden">
+                <p id="qrPlaceholder" class="text-xs text-slate-500 font-semibold">Masukkan pautan di atas & tekan Jana Kod QR</p>
+            </div>
+            <button onclick="closeQRModal()" id="qrCloseBtn" class="btn-cartoon w-full bg-slate-200 hover:bg-slate-100 text-slate-900 font-bold py-2 rounded-xl text-sm">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ================= DWIBAHASA (BM & EN) =================
+        let lang = 'ms';
+        const i18n = {
+            ms: {
+                badge: "Game 5 • Dunia 3D Gaya ZEP Quiz",
+                title: 'Kembara <span class="text-indigo-600">Fakta 3D!</span>',
+                desc: 'Gerakkan watak kartun 3D anda mengelilingi pulau menggunakan <b>WASD / Anak Panah</b> (atau butang di skrin telefon) dan masuk ke <b>7 Zon Bercahaya</b> untuk menjawab kuiz!',
+                start: "▶️ Mula Jelajah 3D!",
+                hint: "🚶 Gerakkan watak ke zon bercahaya!",
+                nextBtn: "Teruskan Jelajah ➡️",
+                resTitle: "Misi 3D Tamat!",
+                resSub: "Anda berjaya menakluki kesemua 7 zon!",
+                scoreLabel: "Markah Akhir",
+                stats: (c, w) => `Betul: ${c} | Tersilap: ${w}`,
+                msgHigh: "Luar biasa! Anda wira anti-stereotaip di dunia 3D dan TikTok!",
+                msgMid: "Mantap! Anda semakin bijak menilai komen dalam talian.",
+                msgLow: "Cubaan yang menyeronokkan! Jom jelajah semula.",
+                replay: "🔄 Main Semula",
+                resQr: "📲 Jana Kod QR Pameran",
+                qrTitle: "📲 Kod QR Game 5 (3D)",
+                qrDesc: "Masukkan pautan GitHub Pages / Netlify fail ini untuk menjana Kod QR.",
+                qrGen: "Jana Kod QR",
+                qrClose: "Tutup",
+                qrPh: "Masukkan pautan di atas & tekan Jana Kod QR",
+                correctTag: "✅ Tepat! +20 Markah",
+                wrongTag: "❌ Kurang tepat!",
+                zones: [
+                    {
+                        icon: "📱", name: "Zon 1: TikTok Hub", color: 0xf43f5e, x: 0, z: -10,
+                        q: "Anda ternampak komen: 'Semua orang Melayu memang pemalas.' Apa tindakan terbaik?",
+                        options: ["A) Tekan Like & kongsi", "B) Laporkan atau tegur secara berhemah bahawa itu generalisasi"],
+                        ans: 1, exp: "Melabel seluruh kaum adalah stereotaip tidak berasas."
+                    },
+                    {
+                        icon: "☕", name: "Zon 2: Kedai Kopi Harmoni", color: 0xf59e0b, x: 11, z: -5,
+                        q: "Rakan kongsi video budaya tradisional Melayu di TikTok. Komen mana yang terbaik?",
+                        options: ["A) 'Menarik! Terima kasih kongsi budaya kita 🤝'", "B) 'Ketinggalan zaman, tak relevan'"],
+                        ans: 0, exp: "Menghargai kepelbagaian budaya mengukuhkan perpaduan."
+                    },
+                    {
+                        icon: "🏫", name: "Zon 3: Kampus Ilmu", color: 0x3b82f6, x: -11, z: -5,
+                        q: "Ada dakwaan di TikTok yang memburukkan satu kaum tanpa bukti. Langkah bijak ialah...",
+                        options: ["A) Semak kesahihan fakta dahulu", "B) Terus percaya dan tulis komen marah"],
+                        ans: 0, exp: "Literasi media membantu mengelak penyebaran fitnah."
+                    },
+                    {
+                        icon: "🛍️", name: "Zon 4: Pasar Usahawan", color: 0x10b981, x: 12, z: 7,
+                        q: "Benarkah anggapan orang Melayu tidak pandai berniaga dan bersaing?",
+                        options: ["A) Tidak benar, ramai usahawan Melayu berjaya", "B) Ya, memang semua tak pandai"],
+                        ans: 0, exp: "Kejayaan bergantung kepada usaha dan ilmu individu."
+                    },
+                    {
+                        icon: "💡", name: "Zon 5: Menara Teknologi", color: 0x8b5cf6, x: -12, z: 7,
+                        q: "Mengapa kita tak patut label anak muda Melayu 'hanya tahu berhibur di TikTok'?",
+                        options: ["A) Kerana ramai juga cipta konten ilmu & bisnes", "B) Kerana mereka tak guna telefon"],
+                        ans: 0, exp: "Media sosial juga digunakan secara positif untuk pendidikan."
+                    },
+                    {
+                        icon: "🤝", name: "Zon 6: Dataran Perpaduan", color: 0xec4899, x: 6, z: 14,
+                        q: "Cara terbaik menegur kesilapan maklumat dalam video TikTok ialah...",
+                        options: ["A) Guna bahasa sopan & fakta jelas", "B) Menghina pembuat video"],
+                        ans: 0, exp: "Teguran berhemah lebih mudah diterima."
+                    },
+                    {
+                        icon: "🏰", name: "Zon 7: Istana Fakta", color: 0xeab308, x: -6, z: 14,
+                        q: "Nilai utama rakyat Malaysia semasa berinteraksi di TikTok ialah...",
+                        options: ["A) Hormat-menghormati & budi bahasa", "B) Mencari salah kaum lain"],
+                        ans: 0, exp: "Budi bahasa budaya kita!"
+                    }
+                ]
+            },
+            en: {
+                badge: "Game 5 • 3D ZEP Quiz Style",
+                title: '3D Fact <span class="text-indigo-600">Quest!</span>',
+                desc: 'Move your 3D cartoon character around the island using <b>WASD / Arrow Keys</b> (or on-screen buttons) and enter all <b>7 Glowing Zones</b> to answer quizzes!',
+                start: "▶️ Start 3D Quest!",
+                hint: "🚶 Walk into a glowing zone!",
+                nextBtn: "Continue Quest ➡️",
+                resTitle: "3D Quest Complete!",
+                resSub: "You cleared all 7 zones!",
+                scoreLabel: "Final Score",
+                stats: (c, w) => `Correct: ${c} | Wrong: ${w}`,
+                msgHigh: "Amazing! You are an anti-stereotype hero in 3D and on TikTok!",
+                msgMid: "Great job! You are getting sharper at judging online comments.",
+                msgLow: "Fun try! Explore again to boost your score.",
+                replay: "🔄 Play Again",
+                resQr: "📲 Generate QR Code",
+                qrTitle: "📲 QR Code for Game 5 (3D)",
+                qrDesc: "Paste your GitHub Pages / Netlify link for this file to generate a QR code.",
+                qrGen: "Generate QR",
+                qrClose: "Close",
+                qrPh: "Enter link above & press Generate QR",
+                correctTag: "✅ Correct! +20 Points",
+                wrongTag: "❌ Not quite!",
+                zones: [
+                    {
+                        icon: "📱", name: "Zone 1: TikTok Hub", color: 0xf43f5e, x: 0, z: -10,
+                        q: "You see a comment: 'All Malays are lazy.' Best action?",
+                        options: ["A) Like & share", "B) Report or politely correct that it is a generalization"],
+                        ans: 1, exp: "Labeling an entire race is an unfair stereotype."
+                    },
+                    {
+                        icon: "☕", name: "Zone 2: Harmony Cafe", color: 0xf59e0b, x: 11, z: -5,
+                        q: "A friend shares a video on Malay traditional culture. Best comment?",
+                        options: ["A) 'Awesome! Thanks for sharing 🤝'", "B) 'So outdated'"],
+                        ans: 0, exp: "Appreciating diversity strengthens unity."
+                    },
+                    {
+                        icon: "🏫", name: "Zone 3: Campus", color: 0x3b82f6, x: -11, z: -5,
+                        q: "A TikTok post makes a negative claim about a race with zero proof. You should...",
+                        options: ["A) Fact-check first", "B) Believe it & comment angrily"],
+                        ans: 0, exp: "Media literacy prevents misinformation."
+                    },
+                    {
+                        icon: "🛍️", name: "Zone 4: Market Square", color: 0x10b981, x: 12, z: 7,
+                        q: "Is it true that Malays are not good at business?",
+                        options: ["A) False, many Malay entrepreneurs succeed", "B) True, none of them are good"],
+                        ans: 0, exp: "Success depends on effort and skills, not race."
+                    },
+                    {
+                        icon: "💡", name: "Zone 5: Tech Tower", color: 0x8b5cf6, x: -12, z: 7,
+                        q: "Why shouldn't we say young Malays 'only care about fun on TikTok'?",
+                        options: ["A) Many create educational & business content", "B) They don't use phones"],
+                        ans: 0, exp: "Social media is widely used for learning and business."
+                    },
+                    {
+                        icon: "🤝", name: "Zone 6: Unity Plaza", color: 0xec4899, x: 6, z: 14,
+                        q: "Best way to correct a mistake in a TikTok video?",
+                        options: ["A) Use polite words & clear facts", "B) Insult the creator"],
+                        ans: 0, exp: "Polite feedback keeps online spaces healthy."
+                    },
+                    {
+                        icon: "🏰", name: "Zone 7: Fact Castle", color: 0xeab308, x: -6, z: 14,
+                        q: "Core value Malaysians should practice on TikTok:",
+                        options: ["A) Mutual respect & politeness", "B) Finding faults in others"],
+                        ans: 0, exp: "Respect and kindness unite us all!"
+                    }
+                ]
+            }
+        };
+
+        // ================= AUDIO =================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSFX(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'jump') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.12);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.start(now); osc.stop(now + 0.14);
+            } else if (type === 'good') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.16);
+                gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.start(now); osc.stop(now + 0.18);
+            } else {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(95, now + 0.18);
+                gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            }
+        }
+
+        // ================= SETUP THREE.JS 3D =================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x7dd3fc);
+        scene.fog = new THREE.Fog(0x7dd3fc, 28, 70);
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 120);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // Cahaya ceria
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.95);
+        scene.add(hemiLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(16, 28, 18);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        // Lantai pulau hijau
+        const ground = new THREE.Mesh(
+            new THREE.CylinderGeometry(24, 22, 3, 40),
+            new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 })
+        );
+        ground.position.y = -1.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Hiasan Pokok Kartun 3D
+        function createTree(x, z) {
+            const group = new THREE.Group();
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35, 0.5, 2.2, 8),
+                new THREE.MeshStandardMaterial({ color: 0x92400e })
+            );
+            trunk.position.y = 1.1; trunk.castShadow = true;
+            group.add(trunk);
+
+            const leaves = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(1.6, 0),
+                new THREE.MeshStandardMaterial({ color: 0x16a34a })
+            );
+            leaves.position.y = 3.1; leaves.castShadow = true;
+            group.add(leaves);
+            group.position.set(x, 0, z);
+            scene.add(group);
+        }
+        [[-16, -12], [16, -12], [-18, 2], [18, 2], [0, 19], [-14, 15], [14, 15], [6, -17], [-6, -17]].forEach(p => createTree(p[0], p[1]));
+
+        // ================= WATAK KARTUN 3D =================
+        const avatar = new THREE.Group();
+        const body = new THREE.Mesh(
+            new THREE.BoxGeometry(1.0, 1.1, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+        );
+        body.position.y = 1.3; body.castShadow = true; avatar.add(body);
+
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.55, 16, 16),
+            new THREE.MeshStandardMaterial({ color: 0xfde68a })
+        );
+        head.position.y = 2.3; head.castShadow = true; avatar.add(head);
+
+        // Mata kartun
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), eyeMat);
+        eyeL.position.set(-0.2, 2.35, 0.48); avatar.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), eyeMat);
+        eyeR.position.set(0.2, 2.35, 0.48); avatar.add(eyeR);
+
+        // Topi comel
+        const hat = new THREE.Mesh(
+            new THREE.ConeGeometry(0.55, 0.65, 12),
+            new THREE.MeshStandardMaterial({ color: 0xf43f5e })
+        );
+        hat.position.y = 3.0; avatar.add(hat);
+
+        // Kaki & tangan
+        const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.8, 0.35), limbMat);
+        legL.position.set(-0.28, 0.4, 0); avatar.add(legL);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.8, 0.35), limbMat);
+        legR.position.set(0.28, 0.4, 0); avatar.add(legR);
+
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa });
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.8, 0.28), armMat);
+        armL.position.set(-0.68, 1.35, 0); avatar.add(armL);
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.8, 0.28), armMat);
+        armR.position.set(0.68, 1.35, 0); avatar.add(armR);
+
+        scene.add(avatar);
+
+        // ================= 7 ZON BERCAHAYA (DESTINASI KUIZ) =================
+        const zoneMeshes = [];
+        const completedZones = new Set();
+
+        function buildZones() {
+            zoneMeshes.forEach(z => scene.remove(z.group));
+            zoneMeshes.length = 0;
+            i18n[lang].zones.forEach((z, idx) => {
+                const g = new THREE.Group();
+                const ring = new THREE.Mesh(
+                    new THREE.CylinderGeometry(2.1, 2.1, 0.18, 24),
+                    new THREE.MeshStandardMaterial({ color: z.color, emissive: z.color, emissiveIntensity: 0.45 })
+                );
+                ring.position.y = 0.09; g.add(ring);
+
+                const crystal = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.75, 0),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: z.color, emissiveIntensity: 0.55 })
+                );
+                crystal.position.y = 2.0; g.add(crystal);
+
+                g.position.set(z.x, 0, z.z);
+                scene.add(g);
+                zoneMeshes.push({ group: g, crystal, ring, idx, data: z });
+            });
+        }
+
+        // ================= KAWALAN PEMAIN =================
+        const inputState = { up: false, down: false, left: false, right: false };
+        let avatarVelY = 0;
+        let isGrounded = true;
+        let gameStarted = false;
+        let isModalOpen = false;
+        let score = 0, correctCount = 0, wrongCount = 0;
+        let activeZoneIdx = -1;
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') inputState.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') inputState.down = true;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') inputState.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') inputState.right = true;
+            if (e.code === 'Space') triggerJump();
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') inputState.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') inputState.down = false;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') inputState.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') inputState.right = false;
+        });
+
+        function bindDpad(id, key) {
+            const el = document.getElementById(id);
+            const on = e => { e.preventDefault(); inputState[key] = true; };
+            const off = e => { e.preventDefault(); inputState[key] = false; };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('mousedown', on);
+            el.addEventListener('mouseup', off);
+            el.addEventListener('mouseleave', off);
+        }
+        bindDpad('btnUp', 'up'); bindDpad('btnDown', 'down');
+        bindDpad('btnLeft', 'left'); bindDpad('btnRight', 'right');
+        document.getElementById('btnJump').addEventListener('touchstart', e => { e.preventDefault(); triggerJump(); }, { passive: false });
+        document.getElementById('btnJump').addEventListener('click', triggerJump);
+
+        function triggerJump() {
+            if (gameStarted && !isModalOpen && isGrounded) {
+                avatarVelY = 0.28;
+                isGrounded = false;
+                playSFX('jump');
+            }
+        }
+
+        // ================= LOGIK SOALAN =================
+        function setLanguage(l) {
+            lang = l;
+            const t = i18n[l];
+            document.getElementById('langMsBtn').className = l === 'ms' ? 'px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 shadow' : 'px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-600 bg-white/90 text-slate-700';
+            document.getElementById('langEnBtn').className = l === 'en' ? 'px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 shadow' : 'px-3 py-1 rounded-full text-xs font-bold border-2 border-slate-600 bg-white/90 text-slate-700';
+            document.getElementById('badgeText').textContent = t.badge;
+            document.getElementById('titleText').innerHTML = t.title;
+            document.getElementById('descText').innerHTML = t.desc;
+            document.getElementById('startBtn').textContent = t.start;
+            document.getElementById('hintBanner').textContent = t.hint;
+            document.getElementById('qNextBtn').textContent = t.nextBtn;
+            document.getElementById('resTitle').textContent = t.resTitle;
+            document.getElementById('resSub').textContent = t.resSub;
+            document.getElementById('resScoreLabel').textContent = t.scoreLabel;
+            document.getElementById('replayBtn').textContent = t.replay;
+            document.getElementById('resQrBtn').textContent = t.resQr;
+            document.getElementById('qrTitle').textContent = t.qrTitle;
+            document.getElementById('qrDesc').textContent = t.qrDesc;
+            document.getElementById('qrGenBtn').textContent = t.qrGen;
+            document.getElementById('qrCloseBtn').textContent = t.qrClose;
+            document.getElementById('qrPlaceholder').textContent = t.qrPh;
+        }
+
+        function startGame() {
+            document.getElementById('startModal').classList.add('hidden');
+            gameStarted = true;
+        }
+
+        function openQuestion(idx) {
+            isModalOpen = true;
+            activeZoneIdx = idx;
+            Object.keys(inputState).forEach(k => inputState[k] = false);
+            const dest = i18n[lang].zones[idx];
+
+            document.getElementById('qDestIcon').textContent = dest.icon;
+            document.getElementById('qDestName').textContent = dest.name;
+            document.getElementById('qText').textContent = dest.q;
+            const optsDiv = document.getElementById('qOptions');
+            const fb = document.getElementById('qFeedback');
+            const nextBtn = document.getElementById('qNextBtn');
+            optsDiv.innerHTML = ''; fb.classList.add('hidden'); nextBtn.classList.add('hidden');
+
+            dest.options.forEach((opt, i) => {
+                const b = document.createElement('button');
+                b.className = "btn-cartoon w-full bg-slate-50 hover:bg-amber-100 text-slate-900 font-bold text-sm p-3 rounded-xl text-left";
+                b.textContent = opt;
+                b.onclick = () => selectAnswer(i === dest.ans, dest.exp, optsDiv, b);
+                optsDiv.appendChild(b);
+            });
+            document.getElementById('questionModal').classList.remove('hidden');
+        }
+
+        function selectAnswer(isCorrect, exp, optsDiv, clickedBtn) {
+            Array.from(optsDiv.children).forEach(btn => btn.disabled = true);
+            const fb = document.getElementById('qFeedback');
+            if (isCorrect) {
+                score += 20; correctCount++; playSFX('good');
+                clickedBtn.className = "btn-cartoon w-full bg-emerald-300 text-slate-900 font-bold text-sm p-3 rounded-xl text-left";
+                fb.className = "mt-3 p-3 rounded-2xl text-sm font-bold border-2 bg-emerald-100 border-emerald-500 text-emerald-900";
+                fb.textContent = `${i18n[lang].correctTag} — ${exp}`;
+            } else {
+                wrongCount++; playSFX('bad');
+                clickedBtn.className = "btn-cartoon w-full bg-rose-300 text-slate-900 font-bold text-sm p-3 rounded-xl text-left";
+                fb.className = "mt-3 p-3 rounded-2xl text-sm font-bold border-2 bg-rose-100 border-rose-500 text-rose-900";
+                fb.textContent = `${i18n[lang].wrongTag} — ${exp}`;
+            }
+            fb.classList.remove('hidden');
+            document.getElementById('qNextBtn').classList.remove('hidden');
+
+            completedZones.add(activeZoneIdx);
+            const zm = zoneMeshes[activeZoneIdx];
+            if (zm) {
+                zm.ring.material.color.setHex(0x94a3b8);
+                zm.ring.material.emissive.setHex(0x000000);
+                zm.crystal.visible = false;
+            }
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('doneDisplay').textContent = completedZones.size;
+        }
+
+        function closeQuestion() {
+            document.getElementById('questionModal').classList.add('hidden');
+            isModalOpen = false;
+            if (completedZones.size >= 7) {
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('finalStats').textContent = i18n[lang].stats(correctCount, wrongCount);
+                const msg = document.getElementById('resMsg');
+                if (score >= 100) msg.textContent = i18n[lang].msgHigh;
+                else if (score >= 60) msg.textContent = i18n[lang].msgMid;
+                else msg.textContent = i18n[lang].msgLow;
+                document.getElementById('resultModal').classList.remove('hidden');
+            }
+        }
+
+        function resetGame() {
+            score = 0; correctCount = 0; wrongCount = 0;
+            completedZones.clear();
+            avatar.position.set(0, 0, 0);
+            document.getElementById('scoreDisplay').textContent = '0';
+            document.getElementById('doneDisplay').textContent = '0';
+            document.getElementById('resultModal').classList.add('hidden');
+            buildZones();
+        }
+
+        // ================= QR =================
+        function openQRModal() {
+            const input = document.getElementById('qrUrlInput');
+            if (!input.value && window.location.href.startsWith('http') && !window.location.href.includes('usercontent')) {
+                input.value = window.location.href;
+                generateQR();
+            }
+            document.getElementById('qrModal').classList.remove('hidden');
+        }
+        function closeQRModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        function generateQR() {
+            const url = document.getElementById('qrUrlInput').value.trim();
+            const img = document.getElementById('qrImage');
+            const ph = document.getElementById('qrPlaceholder');
+            if (!url) { ph.textContent = i18n[lang].qrPh; img.classList.add('hidden'); ph.classList.remove('hidden'); return; }
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url)}`;
+            img.classList.remove('hidden'); ph.classList.add('hidden');
+        }
+
+        // ================= GELUNG ANIMASI 3D =================
+        let walkTime = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            walkTime += 0.08;
+
+            // Putar kristal bercahaya di setiap zon
+            zoneMeshes.forEach(zm => {
+                zm.crystal.rotation.y += 0.03;
+                zm.crystal.position.y = 2.0 + Math.sin(walkTime * 0.8 + zm.idx) * 0.25;
+            });
+
+            if (gameStarted && !isModalOpen) {
+                const speed = 0.22;
+                let dx = 0, dz = 0;
+                if (inputState.up) dz -= 1;
+                if (inputState.down) dz += 1;
+                if (inputState.left) dx -= 1;
+                if (inputState.right) dx += 1;
+
+                if (dx !== 0 || dz !== 0) {
+                    const len = Math.hypot(dx, dz);
+                    dx /= len; dz /= len;
+                    const nextX = avatar.position.x + dx * speed;
+                    const nextZ = avatar.position.z + dz * speed;
+                    // Hadkan watak supaya kekal di atas pulau
+                    if (Math.hypot(nextX, nextZ) < 21.5) {
+                        avatar.position.x = nextX;
+                        avatar.position.z = nextZ;
+                    }
+                    avatar.rotation.y = Math.atan2(dx, dz);
+
+                    // Animasi langkah kaki & tangan
+                    const swing = Math.sin(walkTime * 2.2) * 0.55;
+                    legL.rotation.x = swing; legR.rotation.x = -swing;
+                    armL.rotation.x = -swing; armR.rotation.x = swing;
+                } else {
+                    legL.rotation.x = 0; legR.rotation.x = 0;
+                    armL.rotation.x = 0; armR.rotation.x = 0;
+                }
+
+                // Fizik lompat
+                avatar.position.y += avatarVelY;
+                if (avatar.position.y > 0) {
+                    avatarVelY -= 0.015;
+                } else {
+                    avatar.position.y = 0;
+                    avatarVelY = 0;
+                    isGrounded = true;
+                }
+
+                // Semak jika watak masuk ke mana-mana zon kuiz
+                for (const zm of zoneMeshes) {
+                    if (!completedZones.has(zm.idx)) {
+                        const dist = Math.hypot(avatar.position.x - zm.data.x, avatar.position.z - zm.data.z);
+                        if (dist < 2.2) {
+                            openQuestion(zm.idx);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Kamera 3D ikut watak dari belakang & atas
+            const targetCamX = avatar.position.x;
+            const targetCamZ = avatar.position.z + 11.5;
+            camera.position.x += (targetCamX - camera.position.x) * 0.1;
+            camera.position.z += (targetCamZ - camera.position.z) * 0.1;
+            camera.position.y = 8.5;
+            camera.lookAt(avatar.position.x, avatar.position.y + 1.5, avatar.position.z);
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () {
+            buildZones();
+            setLanguage('ms');
+            animate();
+        };
+    </script>
+</body>
+</html>
