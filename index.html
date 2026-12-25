@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TikTok Perception Arcade | Interaksi TikTok & Persepsi Kaum Melayu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 15%, #231156 0%, #0d0826 55%, #060414 100%);
+      color: #f8fafc;
+      touch-action: none;
+    }
+    h1, h2, h3, .font-arcade { font-family: 'Fredoka', sans-serif; }
+    .neon-cyan { color: #25F4EE; text-shadow: 0 0 12px rgba(37, 244, 238, 0.7); }
+    .neon-pink { color: #FE2C55; text-shadow: 0 0 12px rgba(254, 44, 85, 0.7); }
+    .neon-gold { color: #FFD166; text-shadow: 0 0 12px rgba(255, 209, 102, 0.7); }
+    .neon-mint { color: #00F5A0; text-shadow: 0 0 12px rgba(0, 245, 160, 0.7); }
+
+    .glass-panel {
+      background: rgba(18, 12, 46, 0.82);
+      backdrop-filter: blur(14px);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-arcade {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .btn-arcade:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .btn-arcade:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+
+    .game-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      box-shadow: 0 20px 45px rgba(37, 244, 238, 0.22);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(254, 44, 85, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(254, 44, 85, 0.85); }
+    }
+    .fever-border { animation: pulseGlow 0.55s infinite; border-color: #FFD166 !important; }
+
+    /* Print Styles for Exhibition QR Booth Poster */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-poster, #print-poster * { visibility: visible !important; }
+      #print-poster {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 10px solid #0d0826 !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        z-index: 99999 !important;
+        box-shadow: none !important;
+      }
+      #print-poster .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ==================== TOP ARCADE HEADER ==================== -->
+  <header class="z-30 glass-panel border-b border-white/15 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <button onclick="sfx('pop'); showMenu()" class="flex items-center gap-2.5 text-left group">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#25F4EE] via-purple-500 to-[#FE2C55] p-0.5 shadow-lg group-hover:rotate-6 transition">
+        <div class="w-full h-full bg-[#0d0826] rounded-[10px] flex items-center justify-center text-lg">🎮</div>
+      </div>
+      <div class="leading-tight">
+        <h1 class="font-arcade font-bold text-sm sm:text-base text-white tracking-wide" data-i18n="appTitle">Arkib Arked TikTok</h1>
+        <p class="text-[10px] sm:text-[11px] font-bold text-[#25F4EE] hidden sm:block" data-i18n="appSubtitle">Interaksi TikTok & Persepsi Kaum Melayu</p>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <!-- Mute Button -->
+      <button id="btn-mute" onclick="toggleMute()" class="w-9 h-9 rounded-full bg-slate-900/90 border border-white/20 flex items-center justify-center text-base hover:border-[#FFD166] transition" title="Sound">🔊</button>
+
+      <!-- Instant BM / EN Toggle -->
+      <div class="inline-flex items-center bg-slate-900/90 border border-white/20 rounded-full p-0.5">
+        <button id="btn-lang-ms" onclick="setLang('ms')" class="px-3 py-1 rounded-full text-xs font-black transition bg-[#25F4EE] text-slate-950">BM</button>
+        <button id="btn-lang-en" onclick="setLang('en')" class="px-3 py-1 rounded-full text-xs font-black transition text-slate-300 hover:text-white">EN</button>
+      </div>
+
+      <!-- Glowing QR Code Button -->
+      <button onclick="sfx('pop'); openQR()" class="btn-arcade px-3 sm:px-4 py-1.5 rounded-full text-xs font-black bg-gradient-to-r from-[#25F4EE] to-[#00F5A0] text-slate-950 flex items-center gap-1.5">
+        <span>📱</span>
+        <span data-i18n="qrBtn">Kod QR</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN STAGE ==================== -->
+  <main class="relative flex-1 w-full overflow-hidden">
+
+    <!-- FULLSCREEN 60FPS GAME CANVAS -->
+    <canvas id="game-canvas" class="hidden"></canvas>
+
+    <!-- IN-GAME HUD OVERLAY -->
+    <div id="hud" class="hidden pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button onclick="sfx('pop'); showMenu()" class="btn-arcade bg-slate-900/90 border border-white/20 text-white text-xs font-extrabold px-3 py-1.5 rounded-full">
+          ← <span data-i18n="menuBtn">Menu</span>
+        </button>
+        <div class="glass-panel rounded-full px-3.5 py-1 flex items-center gap-2 text-xs sm:text-sm font-black">
+          <span class="text-[#FFD166]">💎</span>
+          <span id="hud-score" class="text-white">0</span>
+        </div>
+        <div id="hud-combo-wrap" class="hidden glass-panel rounded-full px-3 py-1 text-xs sm:text-sm font-black text-[#25F4EE] border-[#25F4EE]/50">
+          🔥 <span id="hud-combo">x2</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="hud-hearts-wrap" class="glass-panel rounded-full px-3 py-1 text-sm tracking-widest">❤️❤️❤️</div>
+        <div id="hud-timer-wrap" class="hidden glass-panel rounded-full px-3.5 py-1 text-xs sm:text-sm font-black text-[#FFD166]">
+          ⏱️ <span id="hud-timer">45</span>s
+        </div>
+        <div id="hud-fever-wrap" class="hidden bg-gradient-to-r from-[#FE2C55] to-[#FFD166] text-slate-950 rounded-full px-3 py-1 text-xs font-black animate-bounce">
+          FEVER x2!
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ARCADE MENU SCREEN ==================== -->
+    <section id="menu-screen" class="absolute inset-0 z-20 overflow-y-auto px-4 py-6 sm:py-10 flex flex-col items-center justify-start sm:justify-center">
+      <div class="max-w-5xl w-full space-y-6">
+        <!-- Hero Title -->
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFD166]/20 border border-[#FFD166]/50 text-[#FFD166] text-[11px] sm:text-xs font-black uppercase tracking-wider">
+            <span>⚡</span>
+            <span data-i18n="heroBadge">Edisi Booth Pameran • 3 Game Arked Aksi</span>
+          </div>
+          <h2 class="font-arcade font-bold text-3xl sm:text-5xl text-white leading-tight">
+            <span class="neon-cyan">SLICE.</span>
+            <span class="neon-pink">SMASH.</span>
+            <span class="neon-mint">DODGE.</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto font-medium" data-i18n="heroDesc">
+            Tiada kuiz membosankan! Pilih satu daripada 3 game arked pantas di bawah untuk melawan komen toksik & stereotaip di TikTok.
+          </p>
+        </div>
+
+        <!-- 3 Game Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          <!-- GAME 1: COMMENT NINJA -->
+          <div onclick="sfx('pop'); startGame('ninja')" class="game-card glass-panel rounded-[2rem] p-5 sm:p-6 cursor-pointer flex flex-col justify-between border-[#25F4EE]/40">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#25F4EE] to-blue-600 flex items-center justify-center text-3xl shadow-lg">⚔️</div>
+                <span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#25F4EE]/15 text-[#25F4EE] border border-[#25F4EE]/40">GAME 1</span>
+              </div>
+              <h3 class="font-arcade font-bold text-2xl text-white mb-1.5" data-i18n="g1Title">Ninja Komen</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4" data-i18n="g1Desc">
+                Leret jari/tetikus macam Fruit Ninja! POTONG komen merah/toksik & generalisasi. JANGAN potong komen hijau yang sopan!
+              </p>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex justify-between text-[11px] font-black bg-slate-900/80 px-3 py-2 rounded-xl border border-white/10">
+                <span class="text-slate-400" data-i18n="highScore">Skor Tertinggi</span>
+                <span id="hs-ninja" class="text-[#FFD166]">0</span>
+              </div>
+              <button class="btn-arcade w-full py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#25F4EE] to-sky-400 text-slate-950" data-i18n="playBtn">MAIN SEKARANG ▶</button>
+            </div>
+          </div>
+
+          <!-- GAME 2: VIRAL SMASH -->
+          <div onclick="sfx('pop'); startGame('smash')" class="game-card glass-panel rounded-[2rem] p-5 sm:p-6 cursor-pointer flex flex-col justify-between border-[#FE2C55]/40">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FE2C55] to-orange-500 flex items-center justify-center text-3xl shadow-lg">🔨</div>
+                <span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#FE2C55]/15 text-[#FE2C55] border border-[#FE2C55]/40">GAME 2</span>
+              </div>
+              <h3 class="font-arcade font-bold text-2xl text-white mb-1.5" data-i18n="g2Title">Hentam Viral</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4" data-i18n="g2Desc">
+                45 saat Whack-a-Mole pantas! Ketuk buih MERAH toksik sebelum masa penuh. Biarkan buih HIJAU harmoni untuk bonus & FEVER MODE!
+              </p>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex justify-between text-[11px] font-black bg-slate-900/80 px-3 py-2 rounded-xl border border-white/10">
+                <span class="text-slate-400" data-i18n="highScore">Skor Tertinggi</span>
+                <span id="hs-smash" class="text-[#FFD166]">0</span>
+              </div>
+              <button class="btn-arcade w-full py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#FE2C55] to-rose-500 text-white" data-i18n="playBtn">MAIN SEKARANG ▶</button>
+            </div>
+          </div>
+
+          <!-- GAME 3: HARMONY RUNNER -->
+          <div onclick="sfx('pop'); startGame('runner')" class="game-card glass-panel rounded-[2rem] p-5 sm:p-6 cursor-pointer flex flex-col justify-between border-[#00F5A0]/40">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#00F5A0] to-emerald-600 flex items-center justify-center text-3xl shadow-lg">🏃</div>
+                <span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#00F5A0]/15 text-[#00F5A0] border border-[#00F5A0]/40">GAME 3</span>
+              </div>
+              <h3 class="font-arcade font-bold text-2xl text-white mb-1.5" data-i18n="g3Title">Lari Harmoni</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4" data-i18n="g3Desc">
+                Gerakkan maskot kiri/kanan di 3 lorong neon! TANGKAP nilai positif & perisai harmoni. ELAK gelombang sindiran & stereotaip!
+              </p>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex justify-between text-[11px] font-black bg-slate-900/80 px-3 py-2 rounded-xl border border-white/10">
+                <span class="text-slate-400" data-i18n="highScore">Skor Tertinggi</span>
+                <span id="hs-runner" class="text-[#FFD166]">0</span>
+              </div>
+              <button class="btn-arcade w-full py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#00F5A0] to-teal-400 text-slate-950" data-i18n="playBtn">MAIN SEKARANG ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-center text-[11px] text-slate-400 font-semibold" data-i18n="footerTip">
+          💡 Sokong tetikus (klik/seret), papan kekunci (Arrow/A-D), dan sentuhan telefon (swipe/tap)!
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== GAME OVER / VICTORY SCORE CARD ==================== -->
+    <section id="gameover-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+      <div class="glass-panel rounded-[2rem] max-w-md w-full p-6 sm:p-7 text-center space-y-4 border-2 border-[#25F4EE]/50">
+        <div id="go-badge-emoji" class="text-6xl">🏆</div>
+        <div>
+          <div class="text-[11px] font-black uppercase tracking-widest text-[#25F4EE]" data-i18n="rankLabel">Pangkat Arked Anda</div>
+          <h3 id="go-rank-title" class="font-arcade font-bold text-2xl sm:text-3xl text-white mt-0.5">Duta Perpaduan</h3>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-slate-900/85 p-3.5 rounded-2xl border border-white/10">
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold" data-i18n="finalScore">Skor Akhir</div>
+            <div id="go-score" class="font-arcade font-bold text-2xl text-[#FFD166]">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold" data-i18n="bestScore">Terbaik</div>
+            <div id="go-best" class="font-arcade font-bold text-2xl text-[#00F5A0]">0</div>
+          </div>
+        </div>
+
+        <!-- Crisp Bite-Sized Report Fact -->
+        <div class="bg-[#25F4EE]/10 border border-[#25F4EE]/30 rounded-2xl p-3.5 text-left space-y-1">
+          <div class="text-[10px] font-black uppercase tracking-wider text-[#25F4EE]" data-i18n="factHeader">📌 Tahukah Anda? (Laporan Pameran)</div>
+          <p id="go-fact" class="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="sfx('pop'); replayCurrentGame()" class="btn-arcade py-3 rounded-xl font-black text-sm bg-gradient-to-r from-[#25F4EE] to-[#00F5A0] text-slate-950" data-i18n="replayBtn">Main Lagi</button>
+          <button onclick="sfx('pop'); showMenu()" class="btn-arcade py-3 rounded-xl font-black text-sm bg-slate-800 border border-white/20 text-white" data-i18n="menuBtn">Menu</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== QR CODE GENERATOR MODAL ==================== -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div id="print-poster" class="glass-panel rounded-[2rem] max-w-md w-full p-6 sm:p-7 text-center space-y-4 relative border-2 border-[#25F4EE]/50">
+      <button onclick="sfx('pop'); closeQR()" class="no-print absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      <div>
+        <div class="text-[11px] font-black uppercase tracking-widest text-[#25F4EE]" data-i18n="qrEyebrow">Booth Pameran Interaktif</div>
+        <h3 class="font-arcade font-bold text-2xl text-white print:text-slate-900" data-i18n="qrTitle">Imbas Untuk Main!</h3>
+        <p class="text-xs text-slate-300 print:text-slate-600 mt-0.5" data-i18n="qrSub">Ninja Komen • Hentam Viral • Lari Harmoni</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl inline-flex items-center justify-center shadow-2xl border-4 border-[#25F4EE]/40 mx-auto">
+        <div id="qrcode-box"></div>
+      </div>
+      <div class="no-print text-left space-y-1.5">
+        <label for="qr-url-input" class="text-xs font-bold text-slate-200 block" data-i18n="qrUrlLabel">Pautan Web (Boleh diedit):</label>
+        <div class="flex gap-2">
+          <input id="qr-url-input" type="text" class="flex-1 bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#25F4EE]" />
+          <button onclick="sfx('pop'); renderQR()" class="btn-arcade px-3.5 py-2 rounded-xl text-xs font-black bg-[#25F4EE] text-slate-950" data-i18n="qrGenBtn">Jana</button>
+        </div>
+      </div>
+      <div class="no-print grid grid-cols-2 gap-3 pt-1">
+        <button onclick="downloadQR()" class="btn-arcade py-2.5 rounded-xl text-xs font-black bg-white text-slate-950" data-i18n="qrDownload">⬇ Muat Turun PNG</button>
+        <button onclick="window.print()" class="btn-arcade py-2.5 rounded-xl text-xs font-black bg-[#FE2C55] text-white" data-i18n="qrPrint">🖨 Cetak Poster</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== AUDIO ENGINE (Web Audio API) ====================
+    let muted = false;
+    let actx = null;
+    function getAudio() {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
+      if (!muted) sfx('pop');
+    }
+    function sfx(type) {
+      if (muted) return;
+      try {
+        const ctx = getAudio();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.connect(g); g.connect(ctx.destination);
+
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.07);
+          g.gain.setValueAtTime(0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'slash') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(980, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now); osc.stop(now + 0.14);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.06);
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'buzz') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.linearRampToValueAtTime(95, now + 0.22);
+          g.gain.setValueAtTime(0.13, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'fanfare') {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            const o = ctx.createOscillator(), gn = ctx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.08);
+            gn.gain.setValueAtTime(0.12, now + i * 0.08);
+            gn.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            o.connect(gn); gn.connect(ctx.destination);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.38);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // ==================== BILINGUAL DICTIONARY ====================
+    let lang = 'ms';
+    const UI = {
+      ms: {
+        appTitle: 'Arkib Arked TikTok',
+        appSubtitle: 'Interaksi TikTok & Persepsi Kaum Melayu',
+        qrBtn: 'Kod QR',
+        menuBtn: 'Menu',
+        heroBadge: 'Edisi Booth Pameran • 3 Game Arked Aksi',
+        heroDesc: 'Tiada kuiz membosankan! Pilih satu daripada 3 game arked pantas di bawah untuk melawan komen toksik & stereotaip di TikTok.',
+        g1Title: 'Ninja Komen',
+        g1Desc: 'Leret jari/tetikus macam Fruit Ninja! POTONG komen merah/toksik & generalisasi. JANGAN potong komen hijau yang sopan!',
+        g2Title: 'Hentam Viral',
+        g2Desc: '45 saat Whack-a-Mole pantas! Ketuk buih MERAH toksik sebelum masa penuh. Biarkan buih HIJAU harmoni untuk bonus & FEVER MODE!',
+        g3Title: 'Lari Harmoni',
+        g3Desc: 'Gerakkan maskot kiri/kanan di 3 lorong neon! TANGKAP nilai positif & perisai harmoni. ELAK gelombang sindiran & stereotaip!',
+        highScore: 'Skor Tertinggi',
+        playBtn: 'MAIN SEKARANG ▶',
+        footerTip: '💡 Sokong tetikus (klik/seret), papan kekunci (Arrow/A-D), dan sentuhan telefon (swipe/tap)!',
+        rankLabel: 'Pangkat Arked Anda',
+        finalScore: 'Skor Akhir',
+        bestScore: 'Terbaik',
+        factHeader: '📌 Tahukah Anda? (Laporan Pameran)',
+        replayBtn: 'Main Lagi',
+        qrEyebrow: 'Booth Pameran Interaktif',
+        qrTitle: 'Imbas Untuk Main!',
+        qrSub: 'Ninja Komen • Hentam Viral • Lari Harmoni',
+        qrUrlLabel: 'Pautan Web (Boleh diedit):',
+        qrGenBtn: 'Jana',
+        qrDownload: '⬇ Muat Turun PNG',
+        qrPrint: '🖨 Cetak Poster',
+        niceSlash: 'MANTAP!',
+        badSlice: 'OH TIDAK! SOPAN!',
+        smashGood: 'PADU!',
+        smashBad: 'JANGAN HENTAM!',
+        safeBonus: 'HARMONI +50!',
+        catchGood: 'TERBAIK!',
+        hitBad: 'TERKENA TOKSIK!',
+        ranks: [
+          { min: 0, emoji: '🌱', title: 'Wira Pemula' },
+          { min: 150, emoji: '🛡️', title: 'Penapis Bijak' },
+          { min: 350, emoji: '⚡', title: 'Juara Harmoni' },
+          { min: 650, emoji: '👑', title: 'Duta Perpaduan' }
+        ],
+        facts: [
+          'Dalam kes “Mak Cik Kemboja” (FMT, 2024), denda RM40,000 dikenakan kerana kenyataan berbaur hasutan dan penghinaan kaum di TikTok.',
+          'Kes penjual jagung membuktikan papan tanda atau komen berunsur perkauman mudah mencetuskan generalisasi terhadap keseluruhan kaum.',
+          'Tindakan seorang individu di media sosial TIDAK mewakili keseluruhan kaum Melayu — elakkan stereotaip dan generalisasi.',
+          '4 Langkah Interaksi Sihat: (1) Bahasa sopan, (2) Elak stereotaip, (3) Semak konteks sebelum komen, (4) Hormati kepelbagaian kaum.'
+        ]
+      },
+      en: {
+        appTitle: 'TikTok Perception Arcade',
+        appSubtitle: 'TikTok Interactions & Perceptions of Malays',
+        qrBtn: 'QR Code',
+        menuBtn: 'Menu',
+        heroBadge: 'Exhibition Booth Edition • 3 Action Arcade Games',
+        heroDesc: 'Zero boring quizzes! Pick one of 3 fast-paced arcade games below to fight toxic comments & stereotypes on TikTok.',
+        g1Title: 'Comment Ninja',
+        g1Desc: 'Swipe like Fruit Ninja! SLICE red toxic & stereotyping comments. DO NOT slice green polite & respectful comments!',
+        g2Title: 'Viral Smash',
+        g2Desc: '45-second fast Whack-a-Mole! Tap RED toxic bubbles before their ring fills. Leave GREEN harmony bubbles alone for bonus & FEVER MODE!',
+        g3Title: 'Harmony Runner',
+        g3Desc: 'Move your mascot across 3 neon feed lanes! CATCH golden positive values & shields. DODGE incoming red toxic waves!',
+        highScore: 'High Score',
+        playBtn: 'PLAY NOW ▶',
+        footerTip: '💡 Supports mouse (drag/click), keyboard (Arrows/A-D), and mobile touch (swipe/tap)!',
+        rankLabel: 'Your Arcade Rank',
+        finalScore: 'Final Score',
+        bestScore: 'Best',
+        factHeader: '📌 Did You Know? (Exhibition Report)',
+        replayBtn: 'Play Again',
+        qrEyebrow: 'Interactive Exhibition Booth',
+        qrTitle: 'Scan to Play!',
+        qrSub: 'Comment Ninja • Viral Smash • Harmony Runner',
+        qrUrlLabel: 'Web URL (Editable):',
+        qrGenBtn: 'Generate',
+        qrDownload: '⬇ Download PNG',
+        qrPrint: '🖨 Print Poster',
+        niceSlash: 'NICE SLASH!',
+        badSlice: 'OH NO! POLITE!',
+        smashGood: 'SMASHED!',
+        smashBad: 'DON’T SMASH!',
+        safeBonus: 'HARMONY +50!',
+        catchGood: 'AWESOME!',
+        hitBad: 'TOXIC HIT!',
+        ranks: [
+          { min: 0, emoji: '🌱', title: 'Rookie Hero' },
+          { min: 150, emoji: '🛡️', title: 'Smart Moderator' },
+          { min: 350, emoji: '⚡', title: 'Harmony Champion' },
+          { min: 650, emoji: '👑', title: 'Unity Ambassador' }
+        ],
+        facts: [
+          'In the “Mak Cik Kemboja” case (FMT, 2024), a RM40,000 fine was issued for incitement and racial insults in a TikTok video.',
+          'The corn seller case shows how racially insensitive signs or comments rapidly spark generalisations across entire communities.',
+          'One individual’s actions online DO NOT represent an entire race — avoid stereotypes and hasty generalisations.',
+          '4 Steps for Healthy Interactions: (1) Polite language, (2) Avoid stereotypes, (3) Verify context first, (4) Respect diversity.'
+        ]
+      }
+    };
+
+    const TOXIC_ITEMS = [
+      { ms: 'Semua sama je!', en: 'All are the same!' },
+      { ms: 'Bakar je!', en: 'Burn it down!' },
+      { ms: 'Generalisasi kaum', en: 'Race generalisation' },
+      { ms: 'Komen sindiran', en: 'Sarcastic insult' },
+      { ms: 'Stereotaip!', en: 'Stereotype!' },
+      { ms: 'Fitnah viral', en: 'Viral slander' },
+      { ms: 'Ejekan kasar', en: 'Rude mockery' },
+      { ms: 'Hina budaya', en: 'Mock culture' }
+    ];
+    const GOOD_ITEMS = [
+      { ms: 'Hormati budaya', en: 'Respect culture' },
+      { ms: 'Cek konteks dulu', en: 'Check context' },
+      { ms: 'Bahasa sopan', en: 'Polite language' },
+      { ms: 'Satu kes ≠ semua', en: 'One ≠ Everyone' },
+      { ms: 'Semak fakta', en: 'Fact check' },
+      { ms: 'Kongsi budaya', en: 'Share culture' },
+      { ms: 'Hormat kaum', en: 'Respect races' }
+    ];
+
+    function setLang(l) {
+      lang = l;
+      document.documentElement.lang = l;
+      document.getElementById('btn-lang-ms').className = l === 'ms' ? 'px-3 py-1 rounded-full text-xs font-black transition bg-[#25F4EE] text-slate-950' : 'px-3 py-1 rounded-full text-xs font-black transition text-slate-300 hover:text-white';
+      document.getElementById('btn-lang-en').className = l === 'en' ? 'px-3 py-1 rounded-full text-xs font-black transition bg-[#25F4EE] text-slate-950' : 'px-3 py-1 rounded-full text-xs font-black transition text-slate-300 hover:text-white';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (UI[l][k]) el.textContent = UI[l][k];
+      });
+    }
+
+    // ==================== HIGH SCORES ====================
+    function getHS(key) { return parseInt(localStorage.getItem('tt_arcade_' + key) || '0', 10); }
+    function setHS(key, val) {
+      if (val > getHS(key)) localStorage.setItem('tt_arcade_' + key, String(val));
+      refreshHS();
+    }
+    function refreshHS() {
+      document.getElementById('hs-ninja').textContent = getHS('ninja');
+      document.getElementById('hs-smash').textContent = getHS('smash');
+      document.getElementById('hs-runner').textContent = getHS('runner');
+    }
+
+    // ==================== CANVAS & GLOBAL LOOP STATE ====================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      W = rect.width || window.innerWidth;
+      H = rect.height || window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let activeGame = null; // 'ninja' | 'smash' | 'runner' | null
+    let rafId = null;
+    let lastTs = 0;
+    let score = 0;
+    let combo = 0;
+    let hearts = 3;
+    let timeLeft = 45;
+    let shake = 0;
+    let hitStop = 0;
+    let particles = [];
+    let popups = [];
+
+    function addPopup(x, y, text, color, size = 24) {
+      popups.push({ x, y, text, color, size, life: 1.0, vy: -2.2 });
+    }
+    function spawnParticles(x, y, color, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 2 + Math.random() * 7;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, r: 3 + Math.random() * 5, color, life: 1 });
+      }
+    }
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = score;
+      const cw = document.getElementById('hud-combo-wrap');
+      if (combo >= 2) { cw.classList.remove('hidden'); document.getElementById('hud-combo').textContent = 'x' + combo; }
+      else cw.classList.add('hidden');
+      document.getElementById('hud-hearts-wrap').textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+      document.getElementById('hud-timer').textContent = Math.ceil(Math.max(0, timeLeft));
+    }
+
+    function showMenu() {
+      activeGame = null;
+      if (rafId) cancelAnimationFrame(rafId);
+      canvas.classList.add('hidden');
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+      refreshHS();
+    }
+
+    function endGame(gameKey) {
+      activeGame = null;
+      setHS(gameKey, score);
+      sfx('fanfare');
+      const best = getHS(gameKey);
+      let rank = UI[lang].ranks[0];
+      for (const r of UI[lang].ranks) if (score >= r.min) rank = r;
+      document.getElementById('go-badge-emoji').textContent = rank.emoji;
+      document.getElementById('go-rank-title').textContent = rank.title;
+      document.getElementById('go-score').textContent = score;
+      document.getElementById('go-best').textContent = best;
+      const factList = UI[lang].facts;
+      document.getElementById('go-fact').textContent = factList[Math.floor(Math.random() * factList.length)];
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    let lastPlayed = 'ninja';
+    function replayCurrentGame() { startGame(lastPlayed); }
+
+    function startGame(type) {
+      lastPlayed = type;
+      activeGame = type;
+      score = 0; combo = 0; hearts = 3; shake = 0; hitStop = 0;
+      particles = []; popups = [];
+      document.getElementById('menu-screen').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      canvas.classList.remove('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('hud-hearts-wrap').classList.toggle('hidden', type === 'smash');
+      document.getElementById('hud-timer-wrap').classList.toggle('hidden', type !== 'smash');
+      document.getElementById('hud-fever-wrap').classList.add('hidden');
+      resizeCanvas();
+
+      if (type === 'ninja') initNinja();
+      if (type === 'smash') initSmash();
+      if (type === 'runner') initRunner();
+
+      updateHUD();
+      lastTs = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // ==================== GAME 1: COMMENT NINJA ====================
+    let ninjaItems = [], ninjaHalves = [], ninjaTrail = [], ninjaSpawnTimer = 0, isPointerDown = false;
+
+    function initNinja() {
+      ninjaItems = []; ninjaHalves = []; ninjaTrail = []; ninjaSpawnTimer = 0.2;
+    }
+
+    function spawnNinjaItem() {
+      const isToxic = Math.random() < 0.72;
+      const pool = isToxic ? TOXIC_ITEMS : GOOD_ITEMS;
+      const textObj = pool[Math.floor(Math.random() * pool.length)];
+      const r = 46;
+      const x = 90 + Math.random() * (W - 180);
+      const y = H + 50;
+      const vx = (W / 2 - x) * (0.28 + Math.random() * 0.28) + (Math.random() - 0.5) * 90;
+      const vy = -(Math.min(H * 1.15, 760) + Math.random() * 140);
+      ninjaItems.push({ x, y, vx, vy, r, isToxic, textObj, rot: (Math.random() - 0.5) * 0.3, vrot: (Math.random() - 0.5) * 2.2, sliced: false });
+    }
+
+    function checkSlashAt(px, py) {
+      if (activeGame !== 'ninja') return;
+      for (const it of ninjaItems) {
+        if (it.sliced) continue;
+        const dx = px - it.x, dy = py - it.y;
+        if (dx * dx + dy * dy < (it.r + 22) * (it.r + 22)) {
+          it.sliced = true;
+          // Create two flying halves
+          ninjaHalves.push({ x: it.x - 10, y: it.y, vx: it.vx - 110, vy: it.vy * 0.4 - 80, r: it.r, isToxic: it.isToxic, textObj: it.textObj, side: -1, rot: it.rot, vrot: -4 });
+          ninjaHalves.push({ x: it.x + 10, y: it.y, vx: it.vx + 110, vy: it.vy * 0.4 - 80, r: it.r, isToxic: it.isToxic, textObj: it.textObj, side: 1, rot: it.rot, vrot: 4 });
+
+          if (it.isToxic) {
+            combo++;
+            const pts = 20 * Math.min(combo, 5);
+            score += pts;
+            sfx('slash');
+            spawnParticles(it.x, it.y, '#FE2C55', 22);
+            spawnParticles(it.x, it.y, '#25F4EE', 10);
+            shake = 7; hitStop = 0.03;
+            addPopup(it.x, it.y - 20, `${combo >= 2 ? 'COMBO x' + combo + '!' : UI[lang].niceSlash} +${pts}`, '#25F4EE', 24);
+          } else {
+            combo = 0; hearts--;
+            sfx('buzz');
+            spawnParticles(it.x, it.y, '#00F5A0', 18);
+            shake = 14;
+            addPopup(it.x, it.y - 20, UI[lang].badSlice, '#FE2C55', 26);
+            if (hearts <= 0) { updateHUD(); endGame('ninja'); return; }
+          }
+          updateHUD();
+        }
+      }
+    }
+
+    function updateNinja(dt) {
+      ninjaSpawnTimer -= dt;
+      const interval = Math.max(0.55, 1.35 - score * 0.0012);
+      if (ninjaSpawnTimer <= 0) {
+        const count = Math.random() < 0.35 ? 2 : 1;
+        for (let i = 0; i < count; i++) spawnNinjaItem();
+        ninjaSpawnTimer = interval;
+      }
+
+      const gravity = 640;
+      for (const it of ninjaItems) {
+        it.x += it.vx * dt;
+        it.y += it.vy * dt;
+        it.vy += gravity * dt;
+        it.rot += it.vrot * dt;
+      }
+      ninjaItems = ninjaItems.filter(it => !it.sliced && it.y < H + 120);
+
+      for (const h of ninjaHalves) {
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.vy += gravity * 1.15 * dt;
+        h.rot += h.vrot * dt;
+      }
+      ninjaHalves = ninjaHalves.filter(h => h.y < H + 140);
+
+      for (const t of ninjaTrail) t.life -= dt * 5.2;
+      ninjaTrail = ninjaTrail.filter(t => t.life > 0);
+    }
+
+    function drawCommentBubble(x, y, r, isToxic, text, rot, clipSide = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      if (clipSide !== 0) {
+        ctx.beginPath();
+        if (clipSide < 0) ctx.rect(-r * 2.2, -r * 1.5, r * 2.2, r * 3);
+        else ctx.rect(0, -r * 1.5, r * 2.2, r * 3);
+        ctx.clip();
+      }
+      const w = Math.max(132, text.length * 9.5 + 34), h = 64;
+      const bg = isToxic ? '#FE2C55' : '#00F5A0';
+      const glow = isToxic ? 'rgba(254,44,85,0.65)' : 'rgba(0,245,160,0.65)';
+      ctx.shadowColor = glow; ctx.shadowBlur = 18;
+      ctx.fillStyle = bg;
+      roundRect(ctx, -w / 2, -h / 2, w, h, 20);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.stroke();
+
+      ctx.fillStyle = isToxic ? '#ffffff' : '#06141a';
+      ctx.font = '800 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((isToxic ? '💢 ' : '💚 ') + text, 0, 1);
+      ctx.restore();
+    }
+
+    function drawNinja() {
+      // Halves
+      for (const h of ninjaHalves) drawCommentBubble(h.x, h.y, h.r, h.isToxic, h.textObj[lang], h.rot, h.side);
+      // Active items
+      for (const it of ninjaItems) drawCommentBubble(it.x, it.y, it.r, it.isToxic, it.textObj[lang], it.rot, 0);
+      // Katana trail
+      if (ninjaTrail.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 1; i < ninjaTrail.length; i++) {
+          const p0 = ninjaTrail[i - 1], p1 = ninjaTrail[i];
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = `rgba(37, 244, 238, ${p1.life})`;
+          ctx.lineWidth = 10 * p1.life;
+          ctx.shadowColor = '#FE2C55'; ctx.shadowBlur = 16;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // ==================== GAME 2: VIRAL SMASH (3x3 Whack-a-Mole) ====================
+    let smashSlots = [], smashSpawnTimer = 0;
+    function initSmash() {
+      timeLeft = 45;
+      smashSlots = Array.from({ length: 9 }, () => null);
+      smashSpawnTimer = 0.25;
+    }
+    function getSmashGrid() {
+      const size = Math.min(W - 40, H - 150, 440);
+      const cell = size / 3;
+      const startX = (W - size) / 2;
+      const startY = (H - size) / 2 + 28;
+      return { size, cell, startX, startY };
+    }
+    function updateSmash(dt) {
+      timeLeft -= dt;
+      if (timeLeft <= 0) { timeLeft = 0; updateHUD(); endGame('smash'); return; }
+      const fever = combo >= 5;
+      document.getElementById('hud-fever-wrap').classList.toggle('hidden', !fever);
+
+      smashSpawnTimer -= dt;
+      if (smashSpawnTimer <= 0) {
+        const empties = smashSlots.map((v, i) => v === null ? i : -1).filter(i => i >= 0);
+        if (empties.length > 0) {
+          const idx = empties[Math.floor(Math.random() * empties.length)];
+          const isToxic = Math.random() < 0.72;
+          const pool = isToxic ? TOXIC_ITEMS : GOOD_ITEMS;
+          const textObj = pool[Math.floor(Math.random() * pool.length)];
+          const maxDur = fever ? 1.55 : 2.1;
+          smashSlots[idx] = { isToxic, textObj, timer: maxDur, maxDur, pop: 0 };
+        }
+        smashSpawnTimer = fever ? 0.52 : 0.78;
+      }
+
+      for (let i = 0; i < 9; i++) {
+        const s = smashSlots[i];
+        if (!s) continue;
+        s.pop = Math.min(1, s.pop + dt * 7);
+        s.timer -= dt;
+        if (s.timer <= 0) {
+          const g = getSmashGrid();
+          const cx = g.startX + (i % 3) * g.cell + g.cell / 2;
+          const cy = g.startY + Math.floor(i / 3) * g.cell + g.cell / 2;
+          if (!s.isToxic) {
+            score += 50;
+            sfx('coin');
+            spawnParticles(cx, cy, '#00F5A0', 12);
+            addPopup(cx, cy - 20, UI[lang].safeBonus, '#00F5A0', 18);
+          } else {
+            combo = 0;
+          }
+          smashSlots[i] = null;
+        }
+      }
+      updateHUD();
+    }
+    function handleSmashTap(px, py) {
+      if (activeGame !== 'smash') return;
+      const g = getSmashGrid();
+      const col = Math.floor((px - g.startX) / g.cell);
+      const row = Math.floor((py - g.startY) / g.cell);
+      if (col < 0 || col > 2 || row < 0 || row > 2) return;
+      const idx = row * 3 + col;
+      const s = smashSlots[idx];
+      if (!s) return;
+      const cx = g.startX + col * g.cell + g.cell / 2;
+      const cy = g.startY + row * g.cell + g.cell / 2;
+      if (s.isToxic) {
+        combo++;
+        const pts = (combo >= 5 ? 40 : 25);
+        score += pts;
+        sfx('pop');
+        shake = 6;
+        spawnParticles(cx, cy, '#FE2C55', 18);
+        addPopup(cx, cy - 20, `${UI[lang].smashGood} +${pts}`, '#FFD166', 22);
+      } else {
+        combo = 0;
+        score = Math.max(0, score - 20);
+        sfx('buzz');
+        shake = 10;
+        spawnParticles(cx, cy, '#00F5A0', 14);
+        addPopup(cx, cy - 20, UI[lang].smashBad, '#FE2C55', 20);
+      }
+      smashSlots[idx] = null;
+      updateHUD();
+    }
+    function drawSmash() {
+      const g = getSmashGrid();
+      for (let i = 0; i < 9; i++) {
+        const col = i % 3, row = Math.floor(i / 3);
+        const x = g.startX + col * g.cell + 8;
+        const y = g.startY + row * g.cell + 8;
+        const sz = g.cell - 16;
+        const cx = x + sz / 2, cy = y + sz / 2;
+
+        ctx.fillStyle = 'rgba(20, 14, 52, 0.85)';
+        roundRect(ctx, x, y, sz, sz, 22);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = combo >= 5 ? '#FFD166' : 'rgba(255,255,255,0.16)';
+        ctx.stroke();
+
+        const s = smashSlots[i];
+        if (s) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(s.pop, s.pop);
+          // Timer ring
+          const frac = Math.max(0, s.timer / s.maxDur);
+          ctx.beginPath();
+          ctx.arc(0, 0, sz * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+          ctx.strokeStyle = s.isToxic ? '#FE2C55' : '#00F5A0';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+
+          ctx.fillStyle = s.isToxic ? '#FE2C55' : '#00F5A0';
+          ctx.beginPath();
+          ctx.arc(0, 0, sz * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = '32px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(s.isToxic ? '🤬' : '😊', 0, -6);
+
+          ctx.fillStyle = '#0c0824';
+          ctx.font = '900 10px Inter, sans-serif';
+          ctx.fillText(s.textObj[lang].slice(0, 13), 0, sz * 0.2);
+          ctx.restore();
+        }
+      }
+    }
+
+    // ==================== GAME 3: HARMONY RUNNER (3-Lane Dodger) ====================
+    let runnerLane = 1, runnerX = 0, runnerItems = [], runnerSpawnTimer = 0, runnerScroll = 0, runnerSpeed = 280;
+    function initRunner() {
+      runnerLane = 1; runnerItems = []; runnerSpawnTimer = 0.2; runnerSpeed = 300;
+      const g = getRunnerMetrics();
+      runnerX = g.laneX(1);
+    }
+    function getRunnerMetrics() {
+      const roadW = Math.min(W - 30, 480);
+      const startX = (W - roadW) / 2;
+      const laneW = roadW / 3;
+      return { roadW, startX, laneW, laneX: (i) => startX + laneW * i + laneW / 2 };
+    }
+    function updateRunner(dt) {
+      const g = getRunnerMetrics();
+      const targetX = g.laneX(runnerLane);
+      runnerX += (targetX - runnerX) * Math.min(1, dt * 16);
+      runnerSpeed = Math.min(620, runnerSpeed + dt * 12);
+      runnerScroll = (runnerScroll + runnerSpeed * dt) % 60;
+
+      runnerSpawnTimer -= dt;
+      if (runnerSpawnTimer <= 0) {
+        const lane = Math.floor(Math.random() * 3);
+        const isGood = Math.random() < 0.45;
+        const pool = isGood ? GOOD_ITEMS : TOXIC_ITEMS;
+        runnerItems.push({ lane, y: -50, isGood, textObj: pool[Math.floor(Math.random() * pool.length)] });
+        runnerSpawnTimer = Math.max(0.42, 0.92 - (runnerSpeed - 300) * 0.0012);
+      }
+
+      const py = H - 105;
+      for (const it of runnerItems) {
+        it.y += runnerSpeed * dt;
+        const ix = g.laneX(it.lane);
+        if (!it.hit && Math.abs(it.y - py) < 42 && Math.abs(ix - runnerX) < g.laneW * 0.42) {
+          it.hit = true;
+          if (it.isGood) {
+            combo++;
+            const pts = 30;
+            score += pts;
+            sfx('coin');
+            spawnParticles(runnerX, py, '#00F5A0', 16);
+            addPopup(runnerX, py - 30, `${UI[lang].catchGood} +${pts}`, '#00F5A0', 22);
+          } else {
+            combo = 0; hearts--;
+            sfx('buzz');
+            shake = 14;
+            spawnParticles(runnerX, py, '#FE2C55', 22);
+            addPopup(runnerX, py - 30, UI[lang].hitBad, '#FE2C55', 24);
+            if (hearts <= 0) { updateHUD(); endGame('runner'); return; }
+          }
+          updateHUD();
+        }
+      }
+      runnerItems = runnerItems.filter(it => !it.hit && it.y < H + 80);
+    }
+    function drawRunner() {
+      const g = getRunnerMetrics();
+      // Road
+      ctx.fillStyle = 'rgba(15, 10, 42, 0.85)';
+      ctx.fillRect(g.startX, 0, g.roadW, H);
+      ctx.strokeStyle = 'rgba(37,244,238,0.45)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(g.startX, 0, g.roadW, H);
+
+      // Lane dividers
+      ctx.setLineDash([28, 32]);
+      ctx.lineDashOffset = -runnerScroll;
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 3;
+      for (let i = 1; i <= 2; i++) {
+        const lx = g.startX + g.laneW * i;
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Items
+      for (const it of runnerItems) {
+        const ix = g.laneX(it.lane);
+        ctx.save();
+        ctx.translate(ix, it.y);
+        ctx.fillStyle = it.isGood ? '#00F5A0' : '#FE2C55';
+        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16;
+        roundRect(ctx, -56, -24, 112, 48, 16);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = it.isGood ? '#06141a' : '#fff';
+        ctx.font = '800 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((it.isGood ? '🌟 ' : '⚡ ') + it.textObj[lang].slice(0, 12), 0, 1);
+        ctx.restore();
+      }
+
+      // Player Mascot
+      const py = H - 105;
+      ctx.save();
+      ctx.translate(runnerX, py);
+      ctx.shadowColor = '#25F4EE'; ctx.shadowBlur = 22;
+      ctx.fillStyle = '#25F4EE';
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = '32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('😄', 0, 2);
+      // Songkok hat
+      ctx.fillStyle = '#1e1b4b';
+      roundRect(ctx, -20, -34, 40, 14, 4);
+      ctx.fill();
+      ctx.fillStyle = '#FFD166';
+      ctx.fillRect(-20, -23, 40, 3);
+      ctx.restore();
+    }
+
+    // ==================== MAIN LOOP ====================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function loop(ts) {
+      if (!activeGame) return;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (hitStop > 0) { hitStop -= dt; rafId = requestAnimationFrame(loop); return; }
+
+      if (activeGame === 'ninja') updateNinja(dt);
+      if (activeGame === 'smash') updateSmash(dt);
+      if (activeGame === 'runner') updateRunner(dt);
+
+      for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life -= dt * 2.1; }
+      particles = particles.filter(p => p.life > 0);
+      for (const pp of popups) { pp.y += pp.vy; pp.life -= dt * 1.4; }
+      popups = popups.filter(pp => pp.life > 0);
+
+      // Draw
+      ctx.save();
+      if (shake > 0.2) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.82;
+      }
+      ctx.clearRect(-20, -20, W + 40, H + 40);
+
+      if (activeGame === 'ninja') drawNinja();
+      if (activeGame === 'smash') drawSmash();
+      if (activeGame === 'runner') drawRunner();
+
+      // Particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating Popups
+      for (const pp of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pp.life);
+        ctx.font = `700 ${pp.size}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pp.color;
+        ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // ==================== INPUT HANDLERS (Mouse, Touch, Keyboard) ====================
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      isPointerDown = true;
+      const p = getPos(e);
+      if (activeGame === 'ninja') { ninjaTrail.push({ x: p.x, y: p.y, life: 1 }); checkSlashAt(p.x, p.y); }
+      if (activeGame === 'smash') handleSmashTap(p.x, p.y);
+      if (activeGame === 'runner') {
+        const g = getRunnerMetrics();
+        if (p.x < g.startX + g.laneW) runnerLane = 0;
+        else if (p.x < g.startX + g.laneW * 2) runnerLane = 1;
+        else runnerLane = 2;
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isPointerDown || activeGame !== 'ninja') return;
+      const p = getPos(e);
+      ninjaTrail.push({ x: p.x, y: p.y, life: 1 });
+      checkSlashAt(p.x, p.y);
+    });
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+
+    window.addEventListener('keydown', (e) => {
+      if (activeGame !== 'runner') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') runnerLane = Math.max(0, runnerLane - 1);
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') runnerLane = Math.min(2, runnerLane + 1);
+    });
+
+    // ==================== QR CODE GENERATOR ====================
+    function openQR() {
+      document.getElementById('qr-modal').classList.remove('hidden');
+      const inp = document.getElementById('qr-url-input');
+      if (!inp.value) inp.value = window.location.href;
+      renderQR();
+    }
+    function closeQR() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+    function renderQR() {
+      const url = document.getElementById('qr-url-input').value.trim() || window.location.href;
+      const box = document.getElementById('qrcode-box');
+      box.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, { text: url, width: 184, height: 184, colorDark: '#0d0826', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+      } else {
+        const img = document.createElement('img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=184x184&data=${encodeURIComponent(url)}`;
+        img.alt = 'QR Code';
+        box.appendChild(img);
+      }
+    }
+    function downloadQR() {
+      const c = document.querySelector('#qrcode-box canvas');
+      const img = document.querySelector('#qrcode-box img');
+      const src = c ? c.toDataURL('image/png') : (img ? img.src : '');
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'QR_TikTok_Arcade.png';
+      a.click();
+    }
+
+    refreshHS();
+    setLang('ms');
+  </script>
+</body>
+</html>
