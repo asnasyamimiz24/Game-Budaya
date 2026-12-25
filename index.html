@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interaksi TikTok & Persepsi Kaum Melayu | 2D & 3D Exhibition Arcade</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (playful cartoon) & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          },
+          colors: {
+            tt: {
+              bg: '#0c0824',
+              card: '#18123b',
+              cyan: '#00f2ea',
+              pink: '#ff0050',
+              gold: '#ffd166',
+              mint: '#06d6a0'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #1e1354 0%, #0c0824 55%, #070516 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-cartoon {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Three.js Background Canvas */
+    #bg-3d-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Glassmorphism playful card */
+    .glass-card {
+      background: rgba(24, 18, 59, 0.78);
+      backdrop-filter: blur(14px);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* 3D Perspective Tilt */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+    }
+    .tilt-card:hover {
+      box-shadow: 0 24px 60px rgba(0, 242, 234, 0.2), 0 0 0 2px rgba(0, 242, 234, 0.45);
+    }
+
+    /* Juicy 3D Buttons */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 20px rgba(0, 0, 0, 0.25);
+    }
+    .btn-3d:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .btn-3d:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+    /* Dual TikTok text shadow */
+    .tt-title-shadow {
+      text-shadow: -3px 0 0 rgba(0, 242, 234, 0.8), 3px 0 0 rgba(255, 0, 80, 0.8);
+    }
+
+    /* Cartoon Mascot Animations */
+    @keyframes mascotBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+    @keyframes mascotJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-22px) scale(1.06); }
+      60% { transform: translateY(-4px) scale(0.98); }
+    }
+    @keyframes mascotShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+    }
+    @keyframes waveHand {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-28deg); }
+    }
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    .mascot-idle { animation: mascotBob 2.8s ease-in-out infinite; }
+    .mascot-happy { animation: mascotJump 0.65s ease-in-out 2; }
+    .mascot-sad { animation: mascotShake 0.45s ease-in-out; }
+    .mascot-wave { transform-origin: 78px 92px; animation: waveHand 1.4s ease-in-out infinite; }
+    .mascot-eyes { transform-origin: center; animation: blinkEyes 4s infinite; }
+
+    /* Screen Shake for wrong answers */
+    .shake-screen { animation: mascotShake 0.4s ease-in-out; }
+
+    /* Floating score popup */
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      100% { opacity: 0; transform: translate(-50%, -70px) scale(1.3); }
+    }
+    .score-popup {
+      position: fixed;
+      z-index: 120;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 1.75rem;
+      pointer-events: none;
+      animation: floatUpFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Fade transitions */
+    .fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 110;
+    }
+
+    /* Speech bubble arrow */
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 22px;
+      border-width: 8px 10px 8px 0;
+      border-style: solid;
+      border-color: transparent rgba(255, 255, 255, 0.95) transparent transparent;
+    }
+    @media (max-width: 640px) {
+      .speech-bubble::after { display: none; }
+    }
+
+    /* Print Styles for Exhibition QR Booth Poster */
+    @media print {
+      body * { visibility: hidden; }
+      #print-poster, #print-poster * { visibility: visible; }
+      #print-poster {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 40px !important;
+        border: 8px solid #0c0824 !important;
+        border-radius: 0 !important;
+        z-index: 9999 !important;
+      }
+      #print-poster .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="flex flex-col relative selection:bg-tt-cyan selection:text-slate-950">
+  <!-- 3D Three.js Interactive Background Canvas -->
+  <canvas id="bg-3d-canvas"></canvas>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 glass-card border-b border-white/15">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand / Home Button -->
+      <button onclick="playSound('pop'); navigateTo('hub')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-tt-cyan via-purple-500 to-tt-pink p-0.5 shadow-lg group-hover:rotate-6 transition">
+          <div class="w-full h-full bg-tt-bg rounded-[14px] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+              <path d="M14 4v10.5a3.5 3.5 0 1 1-2.5-3.35V8.1a6.5 6.5 0 1 0 5.5 6.4V9.3c1.1.8 2.4 1.2 3.8 1.2V7.5c-1.8-.1-3.3-1.4-3.8-3.5H14z" fill="#00f2ea" transform="translate(-0.7,-0.4)"/>
+              <path d="M14 4v10.5a3.5 3.5 0 1 1-2.5-3.35V8.1a6.5 6.5 0 1 0 5.5 6.4V9.3c1.1.8 2.4 1.2 3.8 1.2V7.5c-1.8-.1-3.3-1.4-3.8-3.5H14z" fill="#ff0050" transform="translate(0.7,0.4)" style="mix-blend-mode:screen"/>
+              <path d="M14 4v10.5a3.5 3.5 0 1 1-2.5-3.35V8.1a6.5 6.5 0 1 0 5.5 6.4V9.3c1.1.8 2.4 1.2 3.8 1.2V7.5c-1.8-.1-3.3-1.4-3.8-3.5H14z" fill="#ffffff"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 id="header-title" class="text-sm sm:text-base font-bold text-white leading-tight">
+            Interaksi TikTok & Persepsi Kaum Melayu
+          </h1>
+          <p id="header-subtitle" class="text-[11px] text-tt-cyan font-semibold tracking-wide">
+            Arkib Pameran 2D & 3D Interaktif
+          </p>
+        </div>
+      </button>
+
+      <!-- Right Controls: Sound, BM/EN Toggle, QR Button -->
+      <div class="flex items-center gap-2">
+        <!-- Sound Toggle -->
+        <button id="btn-sound" onclick="toggleSound()" class="w-9 h-9 rounded-full bg-slate-900/90 border border-white/15 flex items-center justify-center text-base hover:border-tt-gold transition" title="Toggle Sound">
+          🔊
+        </button>
+
+        <!-- Language Switcher -->
+        <div class="inline-flex items-center bg-slate-900/90 border border-white/15 rounded-full p-1">
+          <button id="btn-lang-ms" onclick="setLanguage('ms')" class="px-3 py-1 rounded-full text-xs font-extrabold transition bg-tt-cyan text-slate-950 shadow">
+            BM
+          </button>
+          <button id="btn-lang-en" onclick="setLanguage('en')" class="px-3 py-1 rounded-full text-xs font-extrabold transition text-slate-300 hover:text-white">
+            EN
+          </button>
+        </div>
+
+        <!-- QR Code Generator Button -->
+        <button onclick="playSound('pop'); openQRModal()" class="btn-3d inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-tt-cyan to-tt-mint text-slate-950">
+          <span>📱</span>
+          <span id="btn-qr-label">Kod QR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 relative z-10">
+
+    <!-- ==================== HOME HUB VIEW ==================== -->
+    <section id="view-hub" class="fade-in space-y-8">
+      <!-- Hero Section with 2D Animated Mascot Trio & Speech Bubble -->
+      <div class="glass-card rounded-[2rem] p-6 sm:p-10 relative overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Left: Hero Text -->
+          <div class="lg:col-span-7 space-y-4 text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-tt-gold/20 border border-tt-gold/40 text-xs font-bold text-tt-gold">
+              <span>✨</span>
+              <span data-i18n="hubBadge">Pameran Digital 2D + 3D • Edisi Interaktif</span>
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-white tt-title-shadow leading-tight" data-i18n="hubHeroTitle">
+              Main, Fikir & Tapis Persepsi!
+            </h2>
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl mx-auto lg:mx-0" data-i18n="hubHeroDesc">
+              Jom sertai maskot kartun kami dalam 3 permainan interaktif 2D & 3D untuk memahami bagaimana video, komen, dan interaksi berulang di TikTok membentuk persepsi terhadap kaum Melayu!
+            </p>
+            <div class="flex flex-wrap justify-center lg:justify-start gap-3 pt-2">
+              <button onclick="playSound('pop'); startGame(1)" class="btn-3d px-6 py-3 rounded-2xl font-bold text-sm bg-tt-cyan text-slate-950" data-i18n="heroCta">
+                🚀 Mula Main Sekarang
+              </button>
+              <button onclick="playSound('pop'); openQRModal()" class="btn-3d px-6 py-3 rounded-2xl font-bold text-sm bg-tt-pink text-white" data-i18n="heroQrCta">
+                📲 Jana Kod QR Booth
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Expressive Animated 2D Mascot Duo -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center">
+            <div class="flex items-end justify-center gap-2">
+              <!-- Mascot 1: Boy wearing Songkok & Baju Melayu holding phone -->
+              <div id="hub-mascot-1" class="mascot-idle w-36 sm:w-44"></div>
+              <!-- Mascot 2: Girl wearing Tudung & cheerful expression -->
+              <div id="hub-mascot-2" class="mascot-idle w-32 sm:w-40" style="animation-delay: -1.2s;"></div>
+            </div>
+            <div class="mt-2 bg-white text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-2xl shadow-xl border-2 border-tt-cyan">
+              <span data-i18n="hubMascotHello">Hai! Pilih satu game kat bawah tau! 🎮</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Game Selection Cards (3D Tilt) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Game 1 Card -->
+        <div class="glass-card tilt-card rounded-[2rem] p-6 flex flex-col justify-between cursor-pointer group" onclick="playSound('pop'); startGame(1)">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-tt-cyan to-sky-500 flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition">
+                🛡️
+              </div>
+              <span class="text-[11px] font-black px-3 py-1 rounded-full bg-tt-cyan/15 text-tt-cyan border border-tt-cyan/40">
+                GAME 01
+              </span>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2 group-hover:text-tt-cyan transition" data-i18n="g1Title">
+              Tapis Komen
+            </h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-5" data-i18n="g1Desc">
+              Jadi moderator TikTok! Tapis 8 komen kepada Harmoni (✓) atau Prasangka (✗) bersama maskot kartun yang reaktif.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-white/10">
+              <span class="text-slate-400" data-i18n="hubBestScore">Skor Terbaik</span>
+              <span id="hub-score-g1" class="text-tt-gold">-</span>
+            </div>
+            <button class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-tt-cyan text-slate-950" data-i18n="playNow">
+              Main Sekarang →
+            </button>
+          </div>
+        </div>
+
+        <!-- Game 2 Card -->
+        <div class="glass-card tilt-card rounded-[2rem] p-6 flex flex-col justify-between cursor-pointer group" onclick="playSound('pop'); startGame(2)">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-tt-pink to-orange-500 flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition">
+                🧠
+              </div>
+              <span class="text-[11px] font-black px-3 py-1 rounded-full bg-tt-pink/15 text-tt-pink border border-tt-pink/40">
+                GAME 02
+              </span>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2 group-hover:text-tt-pink transition" data-i18n="g2Title">
+              Teka & Fikir
+            </h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-5" data-i18n="g2Desc">
+              Jawab 6 soalan kuiz berdasarkan kes Mak Cik Kemboja (RM40,000), kes penjual jagung, dan dapatan laporan!
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-white/10">
+              <span class="text-slate-400" data-i18n="hubBestScore">Skor Terbaik</span>
+              <span id="hub-score-g2" class="text-tt-gold">-</span>
+            </div>
+            <button class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-tt-pink text-white" data-i18n="playNow">
+              Main Sekarang →
+            </button>
+          </div>
+        </div>
+
+        <!-- Game 3 Card -->
+        <div class="glass-card tilt-card rounded-[2rem] p-6 flex flex-col justify-between cursor-pointer group" onclick="playSound('pop'); startGame(3)">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-tt-mint to-emerald-600 flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition">
+                🌊
+              </div>
+              <span class="text-[11px] font-black px-3 py-1 rounded-full bg-tt-mint/15 text-tt-mint border border-tt-mint/40">
+                GAME 03
+              </span>
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-2 group-hover:text-tt-mint transition" data-i18n="g3Title">
+              Simulasi Persepsi
+            </h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-5" data-i18n="g3Desc">
+              Tentukan kesan pilihan anda terhadap Meter Keharmonian, Meter Stereotaip & reaksi komuniti kartun!
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-white/10">
+              <span class="text-slate-400" data-i18n="hubBestScore">Skor Terbaik</span>
+              <span id="hub-score-g3" class="text-tt-gold">-</span>
+            </div>
+            <button class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-tt-mint text-slate-950" data-i18n="playNow">
+              Main Sekarang →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Steps Strip (Section 5.0) -->
+      <div class="glass-card rounded-[2rem] p-6">
+        <h4 class="text-lg font-bold text-white mb-4 flex items-center gap-2 font-cartoon">
+          <span class="text-tt-gold">★</span>
+          <span data-i18n="tipsTitle">4 Langkah Interaksi Sihat di TikTok (Bahagian 5.0)</span>
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900/75 p-4 rounded-2xl border border-tt-cyan/30">
+            <div class="text-tt-cyan font-black text-lg mb-1">01</div>
+            <div class="font-bold text-white text-sm mb-1" data-i18n="tip1Title">Bahasa Sopan</div>
+            <p class="text-xs text-slate-300" data-i18n="tip1Desc">Elakkan ejekan, sindiran dan perkataan yang menghina mana-mana kaum.</p>
+          </div>
+          <div class="bg-slate-900/75 p-4 rounded-2xl border border-tt-pink/30">
+            <div class="text-tt-pink font-black text-lg mb-1">02</div>
+            <div class="font-bold text-white text-sm mb-1" data-i18n="tip2Title">Elak Stereotaip</div>
+            <p class="text-xs text-slate-300" data-i18n="tip2Desc">Jangan kaitkan tindakan seorang individu dengan keseluruhan kaum.</p>
+          </div>
+          <div class="bg-slate-900/75 p-4 rounded-2xl border border-tt-mint/30">
+            <div class="text-tt-mint font-black text-lg mb-1">03</div>
+            <div class="font-bold text-white text-sm mb-1" data-i18n="tip3Title">Nilai Konteks</div>
+            <p class="text-xs text-slate-300" data-i18n="tip3Desc">Fahami situasi sebenar dan semak fakta sebelum memberi komen atau kongsi.</p>
+          </div>
+          <div class="bg-slate-900/75 p-4 rounded-2xl border border-tt-gold/30">
+            <div class="text-tt-gold font-black text-lg mb-1">04</div>
+            <div class="font-bold text-white text-sm mb-1" data-i18n="tip4Title">Hormati Kepelbagaian</div>
+            <p class="text-xs text-slate-300" data-i18n="tip4Desc">Pupuk sikap saling memahami antara kaum dan agama di Malaysia.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 1: COMMENT MODERATOR ==================== -->
+    <section id="view-game1" class="hidden fade-in max-w-3xl mx-auto space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d text-xs font-extrabold text-white bg-slate-800 px-4 py-2 rounded-full border border-white/15">
+          ← <span data-i18n="backHub">Kembali ke Hub</span>
+        </button>
+        <div class="flex items-center gap-2 text-xs font-black">
+          <span class="px-3 py-1.5 rounded-full bg-tt-gold/20 border border-tt-gold/40 text-tt-gold">
+            🔥 <span data-i18n="streak">Streak</span>: <span id="g1-streak">0</span>x
+          </span>
+          <span class="px-3 py-1.5 rounded-full bg-tt-cyan/20 border border-tt-cyan/40 text-tt-cyan">
+            💎 <span id="g1-points">0</span> pts
+          </span>
+          <span class="px-3 py-1.5 rounded-full bg-slate-900 border border-white/15 text-white">
+            <span id="g1-score">0</span>/<span id="g1-total">8</span>
+          </span>
+        </div>
+      </div>
+
+      <div id="g1-play-area" class="glass-card rounded-[2rem] p-5 sm:p-8 space-y-5">
+        <!-- Mascot + Speech Bubble -->
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="g1-mascot" class="mascot-idle w-24 sm:w-28 shrink-0"></div>
+          <div class="relative speech-bubble bg-white text-slate-900 rounded-2xl p-4 shadow-xl w-full">
+            <div class="text-[11px] font-black uppercase tracking-wider text-tt-pink mb-0.5" data-i18n="g1Title">Tapis Komen</div>
+            <p id="g1-mascot-msg" class="text-sm sm:text-base font-bold leading-snug"></p>
+          </div>
+        </div>
+
+        <!-- Timer & Progress Bars -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold text-slate-300">
+            <span id="g1-progress-text">Komen 1/8</span>
+            <span class="text-tt-gold">⏱️ <span id="g1-timer-val">20</span>s</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-white/10">
+            <div id="g1-timer-bar" class="h-full bg-gradient-to-r from-tt-gold via-tt-cyan to-tt-mint transition-all duration-1000" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Context Banner -->
+        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-200 flex items-start gap-2.5">
+          <span class="text-lg">🎬</span>
+          <div>
+            <span class="font-extrabold text-tt-cyan" data-i18n="g1ContextLabel">Konteks Video:</span>
+            <span id="g1-video-context" class="ml-1"></span>
+          </div>
+        </div>
+
+        <!-- 3D Tilt TikTok Comment Card -->
+        <div id="g1-comment-card" class="tilt-card bg-slate-950/95 border-2 border-white/20 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div id="g1-avatar" class="w-11 h-11 rounded-full bg-gradient-to-br from-tt-cyan to-tt-pink flex items-center justify-center font-black text-white text-base border-2 border-white/20">A</div>
+              <div>
+                <div id="g1-username" class="text-sm font-extrabold text-white">@user</div>
+                <div class="text-[11px] text-slate-400">TikTok • 2h ago</div>
+              </div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300 font-bold">❤️ <span id="g1-likes">240</span></span>
+          </div>
+          <p id="g1-comment-text" class="text-base sm:text-xl font-bold text-white leading-relaxed py-2"></p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div id="g1-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button onclick="answerGame1('flag')" class="btn-3d py-4 px-4 rounded-2xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-tt-pink to-rose-600 text-white flex items-center justify-center gap-2">
+            <span>✗</span>
+            <span data-i18n="g1BtnFlag">Prasangka / Stereotaip</span>
+          </button>
+          <button onclick="answerGame1('approve')" class="btn-3d py-4 px-4 rounded-2xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-tt-mint to-emerald-500 text-slate-950 flex items-center justify-center gap-2">
+            <span>✓</span>
+            <span data-i18n="g1BtnApprove">Harmoni / Matang</span>
+          </button>
+        </div>
+
+        <!-- Feedback Box -->
+        <div id="g1-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 text-sm space-y-3">
+          <div id="g1-feedback-title" class="font-cartoon font-bold text-lg"></div>
+          <p id="g1-feedback-desc" class="text-slate-100 leading-relaxed"></p>
+          <button onclick="playSound('pop'); nextGame1()" class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-white text-slate-950" data-i18n="nextBtn">
+            Seterusnya →
+          </button>
+        </div>
+      </div>
+
+      <!-- End Screen Game 1 -->
+      <div id="g1-end-screen" class="hidden glass-card rounded-[2rem] p-8 text-center space-y-5">
+        <div id="g1-end-mascot" class="mascot-happy w-32 mx-auto"></div>
+        <h3 class="text-3xl font-bold text-white" data-i18n="g1DoneTitle">Selesai Menapis Komen!</h3>
+        <div class="inline-flex items-center gap-4 bg-slate-900/80 px-6 py-3 rounded-2xl border border-white/10">
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold" data-i18n="finalScoreLabel">Skor Akhir</div>
+            <div id="g1-final-score" class="text-2xl font-black text-tt-cyan">0/8</div>
+          </div>
+          <div class="w-px h-8 bg-white/15"></div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">Total Points</div>
+            <div id="g1-final-pts" class="text-2xl font-black text-tt-gold">0</div>
+          </div>
+        </div>
+        <p id="g1-end-msg" class="text-sm text-slate-300 max-w-md mx-auto"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="playSound('pop'); startGame(1)" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-tt-cyan text-slate-950" data-i18n="playAgain">Main Semula</button>
+          <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-slate-800 text-white border border-white/15" data-i18n="backHub">Kembali ke Hub</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 2: CONTEXT QUIZ ==================== -->
+    <section id="view-game2" class="hidden fade-in max-w-3xl mx-auto space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d text-xs font-extrabold text-white bg-slate-800 px-4 py-2 rounded-full border border-white/15">
+          ← <span data-i18n="backHub">Kembali ke Hub</span>
+        </button>
+        <div class="text-xs font-black px-4 py-1.5 rounded-full bg-tt-pink/20 border border-tt-pink/40 text-white">
+          ⭐ <span id="g2-score">0</span>/<span id="g2-total">6</span>
+        </div>
+      </div>
+
+      <div id="g2-play-area" class="glass-card rounded-[2rem] p-5 sm:p-8 space-y-6">
+        <!-- Host Mascot + Speech Bubble -->
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="g2-mascot" class="mascot-idle w-24 sm:w-28 shrink-0"></div>
+          <div class="relative speech-bubble bg-white text-slate-900 rounded-2xl p-4 shadow-xl w-full">
+            <div class="flex justify-between items-center text-[11px] font-black uppercase tracking-wider text-tt-pink mb-1">
+              <span data-i18n="g2Title">Teka & Fikir</span>
+              <span><span id="g2-qnum">1</span>/6</span>
+            </div>
+            <h2 id="g2-question" class="text-base sm:text-lg font-bold leading-snug"></h2>
+          </div>
+        </div>
+
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-white/10">
+          <div id="g2-progress" class="h-full bg-gradient-to-r from-tt-pink to-tt-gold transition-all duration-300" style="width: 16%"></div>
+        </div>
+
+        <div id="g2-options" class="space-y-3"></div>
+
+        <div id="g2-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 text-sm space-y-3">
+          <div id="g2-feedback-title" class="font-cartoon font-bold text-lg"></div>
+          <p id="g2-feedback-desc" class="text-slate-100 leading-relaxed"></p>
+          <button onclick="playSound('pop'); nextGame2()" class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-white text-slate-950" data-i18n="nextBtn">
+            Seterusnya →
+          </button>
+        </div>
+      </div>
+
+      <!-- End Screen Game 2 -->
+      <div id="g2-end-screen" class="hidden glass-card rounded-[2rem] p-8 text-center space-y-5">
+        <div id="g2-end-mascot" class="mascot-happy w-32 mx-auto"></div>
+        <h3 class="text-3xl font-bold text-white" data-i18n="g2DoneTitle">Kuiz Tamat!</h3>
+        <p class="text-slate-200 text-base">
+          <span data-i18n="finalScoreLabel">Skor Akhir:</span>
+          <strong id="g2-final-score" class="text-tt-pink text-2xl ml-1">0/6</strong>
+        </p>
+        <p id="g2-end-msg" class="text-sm text-slate-300 max-w-md mx-auto"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="playSound('pop'); startGame(2)" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-tt-pink text-white" data-i18n="playAgain">Main Semula</button>
+          <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-slate-800 text-white border border-white/15" data-i18n="backHub">Kembali ke Hub</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 3: PERCEPTION RIPPLE SIMULATOR ==================== -->
+    <section id="view-game3" class="hidden fade-in max-w-3xl mx-auto space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d text-xs font-extrabold text-white bg-slate-800 px-4 py-2 rounded-full border border-white/15">
+          ← <span data-i18n="backHub">Kembali ke Hub</span>
+        </button>
+        <span class="text-xs font-black px-4 py-1.5 rounded-full bg-tt-mint/20 border border-tt-mint/40 text-tt-mint">
+          <span data-i18n="scenarioLabel">Senario</span> <span id="g3-snum">1</span>/4
+        </span>
+      </div>
+
+      <!-- 3D-Styled Live Meters + Animated Reaction Crowd -->
+      <div class="glass-card rounded-[2rem] p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-900/70 p-3.5 rounded-2xl border border-tt-mint/30">
+            <div class="flex justify-between text-xs font-black mb-1.5">
+              <span class="text-tt-mint">💚 <span data-i18n="harmonyMeter">Meter Keharmonian</span></span>
+              <span id="g3-harmony-val" class="text-white">50%</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden shadow-inner">
+              <div id="g3-harmony-bar" class="h-full bg-gradient-to-r from-tt-mint to-tt-cyan transition-all duration-500 rounded-full" style="width: 50%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-900/70 p-3.5 rounded-2xl border border-tt-pink/30">
+            <div class="flex justify-between text-xs font-black mb-1.5">
+              <span class="text-tt-pink">🔥 <span data-i18n="stereotypeMeter">Meter Stereotaip</span></span>
+              <span id="g3-stereo-val" class="text-white">30%</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden shadow-inner">
+              <div id="g3-stereo-bar" class="h-full bg-gradient-to-r from-tt-gold to-tt-pink transition-all duration-500 rounded-full" style="width: 30%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated Community Crowd Reactions -->
+        <div class="flex items-center justify-center gap-2 sm:gap-3 pt-1 flex-wrap" id="g3-crowd"></div>
+      </div>
+
+      <div id="g3-play-area" class="glass-card rounded-[2rem] p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="g3-mascot" class="mascot-idle w-24 shrink-0"></div>
+          <div class="space-y-1.5 text-center sm:text-left">
+            <span id="g3-tag" class="inline-block text-[11px] font-black uppercase px-3 py-1 rounded-full bg-tt-gold/20 text-tt-gold border border-tt-gold/40"></span>
+            <h2 id="g3-title" class="text-xl sm:text-2xl font-bold text-white"></h2>
+            <p id="g3-desc" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div id="g3-choices" class="space-y-3"></div>
+
+        <div id="g3-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 border-tt-cyan/40 bg-slate-900/90 text-sm space-y-3">
+          <div id="g3-feedback-title" class="font-cartoon font-bold text-lg text-tt-cyan"></div>
+          <p id="g3-feedback-desc" class="text-slate-100 leading-relaxed"></p>
+          <button onclick="playSound('pop'); nextGame3()" class="btn-3d w-full py-3 rounded-xl font-extrabold text-sm bg-tt-mint text-slate-950" data-i18n="nextBtn">
+            Seterusnya →
+          </button>
+        </div>
+      </div>
+
+      <!-- End Screen Game 3 -->
+      <div id="g3-end-screen" class="hidden glass-card rounded-[2rem] p-8 text-center space-y-5">
+        <div id="g3-badge-icon" class="text-6xl">🕊️</div>
+        <div class="text-xs font-black uppercase tracking-widest text-tt-cyan" data-i18n="badgeLabel">Lencana Pameran Anda</div>
+        <h3 id="g3-badge-title" class="text-3xl font-bold text-white"></h3>
+        <p id="g3-badge-desc" class="text-sm text-slate-200 max-w-md mx-auto leading-relaxed"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="playSound('pop'); startGame(3)" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-tt-mint text-slate-950" data-i18n="playAgain">Main Semula</button>
+          <button onclick="playSound('pop'); navigateTo('hub')" class="btn-3d px-6 py-3 rounded-xl font-extrabold text-sm bg-slate-800 text-white border border-white/15" data-i18n="backHub">Kembali ke Hub</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-white/10 py-5 text-center text-xs text-slate-400">
+    <p data-i18n="footerText">Berdasarkan Laporan Pameran: "Interaksi TikTok dan Persepsi Kaum Melayu" • Dibina dengan 2D SVG & 3D Three.js</p>
+  </footer>
+
+  <!-- ==================== QR CODE GENERATOR MODAL ==================== -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div id="print-poster" class="glass-card rounded-[2rem] max-w-md w-full p-6 sm:p-8 text-center space-y-5 relative border-2 border-tt-cyan/40">
+      <button onclick="playSound('pop'); closeQRModal()" class="no-print absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center font-bold" aria-label="Close">✕</button>
+
+      <div>
+        <div class="text-xs font-black uppercase tracking-widest text-tt-cyan mb-1" data-i18n="qrEyebrow">Booth Pameran Interaktif 2D & 3D</div>
+        <h3 class="text-2xl font-bold text-white print:text-slate-900" data-i18n="qrTitle">Imbas Untuk Main!</h3>
+        <p class="text-xs text-slate-300 print:text-slate-600 mt-1" data-i18n="qrSubtitle">Interaksi TikTok & Persepsi Kaum Melayu</p>
+      </div>
+
+      <!-- QR Container -->
+      <div class="bg-white p-4 rounded-2xl inline-flex items-center justify-center shadow-2xl mx-auto border-4 border-tt-cyan/30">
+        <div id="qrcode"></div>
+      </div>
+
+      <!-- Editable URL -->
+      <div class="no-print space-y-2 text-left">
+        <label for="qr-url-input" class="text-xs font-bold text-slate-200 block" data-i18n="qrInputLabel">Pautan Web Pameran (Boleh diedit):</label>
+        <div class="flex gap-2">
+          <input id="qr-url-input" type="text" class="flex-1 bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-tt-cyan" />
+          <button onclick="playSound('pop'); generateQRCode()" class="btn-3d px-4 py-2 rounded-xl text-xs font-extrabold bg-tt-cyan text-slate-950" data-i18n="qrUpdateBtn">Jana</button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="no-print grid grid-cols-2 gap-3 pt-1">
+        <button onclick="downloadQR()" class="btn-3d py-3 rounded-xl text-xs font-extrabold bg-white text-slate-950 flex items-center justify-center gap-1.5">
+          <span>⬇️</span> <span data-i18n="qrDownload">Muat Turun PNG</span>
+        </button>
+        <button onclick="window.print()" class="btn-3d py-3 rounded-xl text-xs font-extrabold bg-tt-pink text-white flex items-center justify-center gap-1.5">
+          <span>🖨️</span> <span data-i18n="qrPrint">Cetak Poster QR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[130] hidden px-5 py-2.5 rounded-full bg-slate-900 border-2 border-tt-cyan text-xs font-extrabold text-white shadow-2xl"></div>
+
+  <script>
+    // ==================== WEB AUDIO API SYNTH SOUND FX ====================
+    let soundEnabled = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSound('pop');
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(820, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.36);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'fanfare') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + i * 0.09);
+            g.gain.setValueAtTime(0.12, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.48);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // ==================== 2D ANIMATED SVG MASCOTS ====================
+    // type: 'boy' (Songkok & Baju Melayu) or 'girl' (Tudung)
+    // mood: 'happy' | 'neutral' | 'think' | 'shock'
+    function renderMascotSVG(type = 'boy', mood = 'neutral') {
+      const eyeY = mood === 'happy' ? 54 : 56;
+      const eyes = mood === 'happy'
+        ? `<path d="M40 ${eyeY} Q44 ${eyeY-5} 48 ${eyeY}" stroke="#1e1b4b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+           <path d="M62 ${eyeY} Q66 ${eyeY-5} 70 ${eyeY}" stroke="#1e1b4b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+        : mood === 'shock'
+        ? `<circle cx="44" cy="${eyeY}" r="4.8" fill="#1e1b4b"/><circle cx="45.5" cy="${eyeY-1.5}" r="1.5" fill="#fff"/>
+           <circle cx="66" cy="${eyeY}" r="4.8" fill="#1e1b4b"/><circle cx="67.5" cy="${eyeY-1.5}" r="1.5" fill="#fff"/>`
+        : `<g class="mascot-eyes">
+             <circle cx="44" cy="${eyeY}" r="4" fill="#1e1b4b"/><circle cx="45.2" cy="${eyeY-1.3}" r="1.3" fill="#fff"/>
+             <circle cx="66" cy="${eyeY}" r="4" fill="#1e1b4b"/><circle cx="67.2" cy="${eyeY-1.3}" r="1.3" fill="#fff"/>
+           </g>`;
+
+      const mouth = mood === 'happy'
+        ? `<path d="M46 66 Q55 77 64 66 Z" fill="#ff0050" stroke="#1e1b4b" stroke-width="2" stroke-linejoin="round"/>`
+        : mood === 'shock'
+        ? `<ellipse cx="55" cy="70" rx="5.5" ry="7" fill="#ff0050" stroke="#1e1b4b" stroke-width="2"/>`
+        : mood === 'think'
+        ? `<path d="M49 69 Q55 66 61 69" stroke="#1e1b4b" stroke-width="2.8" fill="none" stroke-linecap="round"/>`
+        : `<path d="M47 67 Q55 74 63 67" stroke="#1e1b4b" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+
+      if (type === 'boy') {
+        return `
+        <svg viewBox="0 0 110 130" class="w-full h-auto drop-shadow-xl">
+          <!-- Body (Baju Melayu Cyan) -->
+          <path d="M26 118 Q26 88 55 88 Q84 88 84 118 Z" fill="#00f2ea" stroke="#0c0824" stroke-width="3"/>
+          <path d="M46 89 L55 102 L64 89" fill="#ffd166" stroke="#0c0824" stroke-width="2"/>
+          <!-- Waving Hand holding Phone -->
+          <g class="mascot-wave">
+            <rect x="76" y="70" width="18" height="28" rx="4" fill="#1e1b4b" stroke="#00f2ea" stroke-width="2"/>
+            <rect x="79" y="74" width="12" height="19" rx="2" fill="#ff0050"/>
+            <circle cx="82" cy="90" r="6" fill="#f5c6a5" stroke="#0c0824" stroke-width="2"/>
+          </g>
+          <!-- Head -->
+          <circle cx="55" cy="56" r="28" fill="#f5c6a5" stroke="#0c0824" stroke-width="3"/>
+          <!-- Blush -->
+          <ellipse cx="38" cy="63" rx="4.5" ry="2.5" fill="#ff8fa3" opacity="0.7"/>
+          <ellipse cx="72" cy="63" rx="4.5" ry="2.5" fill="#ff8fa3" opacity="0.7"/>
+          <!-- Songkok -->
+          <path d="M26 42 L31 20 Q55 16 79 20 L84 42 Z" fill="#1e1b4b" stroke="#0c0824" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="27" y="38" width="56" height="5" rx="2" fill="#ffd166"/>
+          ${eyes}
+          ${mouth}
+        </svg>`;
+      }
+
+      return `
+      <svg viewBox="0 0 110 130" class="w-full h-auto drop-shadow-xl">
+        <!-- Tudung Back -->
+        <path d="M20 65 Q20 22 55 22 Q90 22 90 65 L94 114 Q55 124 16 114 Z" fill="#ff0050" stroke="#0c0824" stroke-width="3"/>
+        <!-- Body -->
+        <path d="M28 118 Q30 92 55 92 Q80 92 82 118 Z" fill="#ffd166" stroke="#0c0824" stroke-width="3"/>
+        <!-- Face -->
+        <circle cx="55" cy="57" r="24" fill="#f8d2b6" stroke="#0c0824" stroke-width="2.5"/>
+        <!-- Tudung Front Frame -->
+        <path d="M30 56 Q31 30 55 30 Q79 30 80 56 Q72 39 55 39 Q38 39 30 56 Z" fill="#ff4d79"/>
+        <!-- Blush -->
+        <ellipse cx="39" cy="64" rx="4" ry="2.3" fill="#ff8fa3" opacity="0.8"/>
+        <ellipse cx="71" cy="64" rx="4" ry="2.3" fill="#ff8fa3" opacity="0.8"/>
+        ${eyes}
+        ${mouth}
+        <!-- Cute Sparkle Hairpin -->
+        <path d="M72 37 L74 32 L76 37 L81 39 L76 41 L74 46 L72 41 L67 39 Z" fill="#ffd166"/>
+      </svg>`;
+    }
+
+    function setMascotState(elId, type, mood) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.innerHTML = renderMascotSVG(type, mood);
+      el.classList.remove('mascot-happy', 'mascot-sad', 'mascot-idle');
+      void el.offsetWidth;
+      if (mood === 'happy') el.classList.add('mascot-happy');
+      else if (mood === 'shock') el.classList.add('mascot-sad');
+      else el.classList.add('mascot-idle');
+    }
+
+    // ==================== 3D THREE.JS INTERACTIVE SCENE ====================
+    function init3DScene() {
+      const canvas = document.getElementById('bg-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 11;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambient);
+      const cyanLight = new THREE.PointLight(0x00f2ea, 1.8, 30);
+      cyanLight.position.set(-8, 6, 8);
+      scene.add(cyanLight);
+      const pinkLight = new THREE.PointLight(0xff0050, 1.8, 30);
+      pinkLight.position.set(8, -5, 8);
+      scene.add(pinkLight);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // Floating glossy 3D objects around the edges
+      const shapes = [];
+      const colors = [0x00f2ea, 0xff0050, 0xffd166, 0x06d6a0, 0xa855f7];
+
+      const geometries = [
+        new THREE.TorusGeometry(0.65, 0.24, 16, 32),
+        new THREE.OctahedronGeometry(0.75),
+        new THREE.BoxGeometry(0.9, 0.9, 0.9),
+        new THREE.SphereGeometry(0.6, 24, 24),
+        new THREE.ConeGeometry(0.65, 1.1, 6)
+      ];
+
+      for (let i = 0; i < 16; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: colors[i % colors.length],
+          roughness: 0.25,
+          metalness: 0.35,
+          transparent: true,
+          opacity: 0.52
+        });
+        const mesh = new THREE.Mesh(geometries[i % geometries.length], mat);
+        const angle = (i / 16) * Math.PI * 2;
+        const radius = 6.5 + Math.random() * 4.5;
+        mesh.position.set(
+          Math.cos(angle) * radius,
+          (Math.random() - 0.5) * 9,
+          -2 - Math.random() * 6
+        );
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+        mesh.userData = {
+          speedX: (Math.random() - 0.5) * 0.015,
+          speedY: (Math.random() - 0.5) * 0.015,
+          baseY: mesh.position.y,
+          phase: Math.random() * Math.PI * 2
+        };
+        group.add(mesh);
+        shapes.push(mesh);
+      }
+
+      // Mouse parallax interaction
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 1.6;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 1.6;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let t = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        t += 0.015;
+        group.rotation.y += (mouseX * 0.18 - group.rotation.y) * 0.04;
+        group.rotation.x += (mouseY * 0.12 - group.rotation.x) * 0.04;
+
+        shapes.forEach(m => {
+          m.rotation.x += m.userData.speedX;
+          m.rotation.y += m.userData.speedY;
+          m.position.y = m.userData.baseY + Math.sin(t + m.userData.phase) * 0.45;
+        });
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    // ==================== 3D TILT EFFECT ON CARDS ====================
+    function attachTiltEffects() {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const rotY = ((x / rect.width) - 0.5) * 10;
+          const rotX = -((y / rect.height) - 0.5) * 10;
+          card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.015)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
+        });
+      });
+    }
+
+    // ==================== FLOATING SCORE POPUP ====================
+    function showScorePopup(text, color = '#00f2ea') {
+      const el = document.createElement('div');
+      el.className = 'score-popup';
+      el.textContent = text;
+      el.style.color = color;
+      el.style.left = '50%';
+      el.style.top = '45%';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    // ==================== CONFETTI ====================
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#00f2ea', '#ff0050', '#ffd166', '#06d6a0', '#ffffff'];
+      const particles = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        w: 7 + Math.random() * 7,
+        h: 7 + Math.random() * 7,
+        vy: 3.5 + Math.random() * 4.5,
+        vx: (Math.random() - 0.5) * 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 120) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // ==================== STATE & BILINGUAL DATA ====================
+    let currentLang = 'ms';
+    let scores = { g1: null, g2: null, g3: null };
+
+    const i18n = {
+      ms: {
+        headerTitle: 'Interaksi TikTok & Persepsi Kaum Melayu',
+        headerSubtitle: 'Arkib Pameran 2D & 3D Interaktif',
+        btnQrLabel: 'Kod QR',
+        hubBadge: 'Pameran Digital 2D + 3D • Edisi Interaktif',
+        hubHeroTitle: 'Main, Fikir & Tapis Persepsi!',
+        hubHeroDesc: 'Jom sertai maskot kartun kami dalam 3 permainan interaktif 2D & 3D untuk memahami bagaimana video, komen, dan interaksi berulang di TikTok membentuk persepsi terhadap kaum Melayu!',
+        heroCta: '🚀 Mula Main Sekarang',
+        heroQrCta: '📲 Jana Kod QR Booth',
+        hubMascotHello: 'Hai! Pilih satu game kat bawah tau! 🎮',
+        hubBestScore: 'Skor Terbaik',
+        playNow: 'Main Sekarang →',
+        backHub: 'Kembali ke Hub',
+        playAgain: 'Main Semula',
+        nextBtn: 'Seterusnya →',
+        finalScoreLabel: 'Skor Akhir',
+        streak: 'Streak',
+        tipsTitle: '4 Langkah Interaksi Sihat di TikTok (Bahagian 5.0)',
+        tip1Title: 'Bahasa Sopan',
+        tip1Desc: 'Elakkan ejekan, sindiran dan perkataan yang menghina mana-mana kaum.',
+        tip2Title: 'Elak Stereotaip',
+        tip2Desc: 'Jangan kaitkan tindakan seorang individu dengan keseluruhan kaum.',
+        tip3Title: 'Nilai Konteks',
+        tip3Desc: 'Fahami situasi sebenar dan semak fakta sebelum memberi komen atau kongsi.',
+        tip4Title: 'Hormati Kepelbagaian',
+        tip4Desc: 'Pupuk sikap saling memahami antara kaum dan agama di Malaysia.',
+        g1Title: 'Tapis Komen',
+        g1Desc: 'Jadi moderator TikTok! Tapis 8 komen kepada Harmoni (✓) atau Prasangka (✗) bersama maskot kartun yang reaktif.',
+        g1ContextLabel: 'Konteks Video:',
+        g1BtnFlag: 'Prasangka / Stereotaip',
+        g1BtnApprove: 'Harmoni / Matang',
+        g1DoneTitle: 'Selesai Menapis Komen!',
+        g2Title: 'Teka & Fikir',
+        g2Desc: 'Jawab 6 soalan kuiz berdasarkan kes Mak Cik Kemboja (RM40,000), kes penjual jagung, dan dapatan laporan!',
+        g2DoneTitle: 'Kuiz Tamat!',
+        g3Title: 'Simulasi Persepsi',
+        g3Desc: 'Tentukan kesan pilihan anda terhadap Meter Keharmonian, Meter Stereotaip & reaksi komuniti kartun!',
+        scenarioLabel: 'Senario',
+        harmonyMeter: 'Meter Keharmonian',
+        stereotypeMeter: 'Meter Stereotaip',
+        badgeLabel: 'Lencana Pameran Anda',
+        footerText: 'Berdasarkan Laporan Pameran: "Interaksi TikTok dan Persepsi Kaum Melayu" • Dibina dengan 2D SVG & 3D Three.js',
+        qrEyebrow: 'Booth Pameran Interaktif 2D & 3D',
+        qrTitle: 'Imbas Untuk Main!',
+        qrSubtitle: 'Interaksi TikTok & Persepsi Kaum Melayu',
+        qrInputLabel: 'Pautan Web Pameran (Boleh diedit):',
+        qrUpdateBtn: 'Jana',
+        qrDownload: 'Muat Turun PNG',
+        qrPrint: 'Cetak Poster QR',
+        correctLabel: '🎉 Tepat Sekali!',
+        wrongLabel: '😅 Alamak, Kurang Tepat!'
+      },
+      en: {
+        headerTitle: 'TikTok Interactions & Perceptions of Malays',
+        headerSubtitle: 'Interactive 2D & 3D Exhibition Arcade',
+        btnQrLabel: 'QR Code',
+        hubBadge: '2D + 3D Digital Exhibition • Interactive Edition',
+        hubHeroTitle: 'Play, Think & Filter Perception!',
+        hubHeroDesc: 'Join our cartoon mascots in 3 interactive 2D & 3D games to explore how TikTok videos, comments, and repeated interactions shape perceptions of Malays!',
+        heroCta: '🚀 Start Playing Now',
+        heroQrCta: '📲 Generate Booth QR',
+        hubMascotHello: 'Hi! Pick a game below to start! 🎮',
+        hubBestScore: 'Best Score',
+        playNow: 'Play Now →',
+        backHub: 'Back to Hub',
+        playAgain: 'Play Again',
+        nextBtn: 'Next →',
+        finalScoreLabel: 'Final Score',
+        streak: 'Streak',
+        tipsTitle: '4 Steps for Healthy TikTok Interactions (Section 5.0)',
+        tip1Title: 'Polite Language',
+        tip1Desc: 'Avoid mockery, sarcasm, and words that insult any ethnic group.',
+        tip2Title: 'Avoid Stereotypes',
+        tip2Desc: 'Never tie the actions of a single individual to an entire community.',
+        tip3Title: 'Evaluate Context',
+        tip3Desc: 'Understand the real situation and verify facts before commenting or sharing.',
+        tip4Title: 'Respect Diversity',
+        tip4Desc: 'Foster mutual understanding across races and religions in Malaysia.',
+        g1Title: 'Comment Moderator',
+        g1Desc: 'Be a TikTok moderator! Sort 8 comments into Harmonious (✓) or Prejudiced (✗) with our reactive cartoon mascot.',
+        g1ContextLabel: 'Video Context:',
+        g1BtnFlag: 'Prejudiced / Stereotype',
+        g1BtnApprove: 'Harmonious / Mature',
+        g1DoneTitle: 'Moderation Complete!',
+        g2Title: 'Context Quiz',
+        g2Desc: 'Answer 6 quiz questions based on the Mak Cik Kemboja case (RM40,000), corn seller case, and report findings!',
+        g2DoneTitle: 'Quiz Completed!',
+        g3Title: 'Perception Ripple',
+        g3Desc: 'See how your choices shift the Harmony Meter, Stereotype Meter & animated cartoon community reactions!',
+        scenarioLabel: 'Scenario',
+        harmonyMeter: 'Harmony Meter',
+        stereotypeMeter: 'Stereotype Meter',
+        badgeLabel: 'Your Exhibition Badge',
+        footerText: 'Based on Exhibition Report: "Interaksi TikTok dan Persepsi Kaum Melayu" • Built with 2D SVG & 3D Three.js',
+        qrEyebrow: 'Interactive 2D & 3D Exhibition Booth',
+        qrTitle: 'Scan to Play!',
+        qrSubtitle: 'TikTok Interactions & Perceptions of Malays',
+        qrInputLabel: 'Exhibition Web URL (Editable):',
+        qrUpdateBtn: 'Generate',
+        qrDownload: 'Download PNG',
+        qrPrint: 'Print QR Poster',
+        correctLabel: '🎉 Spot On!',
+        wrongLabel: '😅 Oops, Not Quite!'
+      }
+    };
+
+    // ==================== GAME 1 DATA (8 COMMENTS) ====================
+    const g1Data = [
+      {
+        avatar: 'A', user: '@netizen_kl99', likes: 342, answer: 'flag',
+        context: { ms: 'Video tular menunjukkan seorang individu Melayu membuat kenyataan kurang sopan.', en: 'Viral video showing one Malay individual making a rude remark.' },
+        comment: { ms: '“Semua orang Melayu memang macam tu, tak pernah berubah.”', en: '“All Malays are just like that, they never change.”' },
+        exp: { ms: 'Ini adalah generalisasi & stereotaip (Bahagian 4.2). Kesalahan seorang individu tidak mewakili seluruh kaum.', en: 'This is a generalisation & stereotype (Section 4.2). One person’s mistake doesn’t represent an entire race.' }
+      },
+      {
+        avatar: 'S', user: '@siti_budaya', likes: 1205, answer: 'approve',
+        context: { ms: 'Video perkongsian tentang adat majlis perkahwinan Melayu.', en: 'Video sharing Malay wedding customs and traditions.' },
+        comment: { ms: '“Cantiknya adat budaya ni! Terima kasih kongsi, banyak benda baru saya belajar.”', en: '“What a beautiful tradition! Thanks for sharing, I learned so much!”' },
+        exp: { ms: 'Komen positif ini menggalakkan kefahaman silang budaya (Bahagian 4.3).', en: 'This positive comment promotes cross-cultural understanding (Section 4.3).' }
+      },
+      {
+        avatar: 'M', user: '@anon_x77', likes: 89, answer: 'flag',
+        context: { ms: 'Perbincangan tentang etika kerja dan produktiviti.', en: 'Discussion about work ethic and productivity.' },
+        comment: { ms: '“Kerja sikit duit nak banyak, pergi lambat balik cepat... biasa lah perangai kaum tu.”', en: '“Little work, big pay, late in early out... typical of that race.”' },
+        exp: { ms: 'Melabel sesuatu kaum sebagai malas adalah stereotaip negatif dan penghinaan (Bahagian 4.2).', en: 'Labeling a race as lazy is a negative stereotype and insult (Section 4.2).' }
+      },
+      {
+        avatar: 'R', user: '@ravi_m', likes: 512, answer: 'approve',
+        context: { ms: 'Video pendek 10 saat tanpa konteks penuh.', en: 'A 10-second clip cut without full context.' },
+        comment: { ms: '“Jangan cepat buat kesimpulan guys, kita tunggu video penuh supaya faham situasi sebenar.”', en: '“Don’t jump to conclusions guys, wait for the full video to understand the real context.”' },
+        exp: { ms: 'Menilai konteks sebelum memberi respons adalah langkah utama dalam Bahagian 5.0.', en: 'Evaluating context before responding is a key step in Section 5.0.' }
+      },
+      {
+        avatar: 'Z', user: '@keyboard_w', likes: 210, answer: 'flag',
+        context: { ms: 'Isu sensitif perkauman di ruangan komen TikTok.', en: 'Sensitive racial issue in the TikTok comments.' },
+        comment: { ms: '“Hantar balik je lah satu keluarga ni! Tak payah duduk sini.”', en: '“Just send this whole family back! They shouldn’t stay here.”' },
+        exp: { ms: 'Bahasa menghina & menghalau menimbulkan kebencian dan menjejaskan perpaduan kaum.', en: 'Insulting and exclusionary language fuels hatred and harms racial unity.' }
+      },
+      {
+        avatar: 'L', user: '@lin_penang', likes: 688, answer: 'approve',
+        context: { ms: 'Perbincangan tindakan undang-undang kes hasutan di media sosial.', en: 'Discussion on legal action for online incitement.' },
+        comment: { ms: '“Tindakan tegas patut diambil terhadap individu yang bersalah, bukan salahkan seluruh kaum.”', en: '“Strict action should target the guilty individual, not blame the whole race.”' },
+        exp: { ms: 'Matang dan adil! Komen ini membezakan tindakan individu daripada identiti kaum.', en: 'Mature and fair! It separates individual actions from racial identity.' }
+      },
+      {
+        avatar: 'K', user: '@sindiran_pro', likes: 430, answer: 'flag',
+        context: { ms: 'Video kes penjual jagung dengan papan tanda berbaur perkauman.', en: 'Video about the corn seller racial sign incident.' },
+        comment: { ms: '“Alah, semua kaum pun sama je kalau kena tangkap baru nak minta maaf sambil berlakon!”', en: '“All races are the same, only apologizing and acting once caught!”' },
+        exp: { ms: 'Sindiran berunsur generalisasi menyebarkan prasangka terhadap semua kaum (Bahagian 4.2).', en: 'Sarcastic generalisations spread prejudice against entire communities (Section 4.2).' }
+      },
+      {
+        avatar: 'F', user: '@farah_unity', likes: 940, answer: 'approve',
+        context: { ms: 'Video komuniti pelbagai kaum bergotong-royong.', en: 'Video of a multi-ethnic community working together.' },
+        comment: { ms: '“Inilah wajah sebenar Malaysia! Saling menghormati baru hidup harmoni.”', en: '“This is the real face of Malaysia! Mutual respect brings true harmony.”' },
+        exp: { ms: 'Menghormati kepelbagaian kaum memupuk perpaduan nasional (Bahagian 5.0).', en: 'Respecting diversity fosters national unity (Section 5.0).' }
+      }
+    ];
+
+    // ==================== GAME 2 DATA (6 QUIZ QUESTIONS) ====================
+    const g2Data = [
+      {
+        q: { ms: 'Dalam kes “Mak Cik Kemboja” (FMT, 2024), berapakah denda yang dikenakan atas kesalahan menghasut dan menghina kaum Melayu di TikTok?', en: 'In the “Mak Cik Kemboja” case (FMT, 2024), how much was she fined for inciting and insulting Malays on TikTok?' },
+        opts: [
+          { ms: 'RM4,000', en: 'RM4,000' },
+          { ms: 'RM40,000', en: 'RM40,000' },
+          { ms: 'RM100,000', en: 'RM100,000' }
+        ],
+        correct: 1,
+        exp: { ms: 'Mariyah Yaakob (Mak Cik Kemboja) didenda RM40,000 kerana kenyataan provokatif perkauman dalam video TikTok.', en: 'Mariyah Yaakob (Mak Cik Kemboja) was fined RM40,000 for racially provocative statements in a TikTok video.' }
+      },
+      {
+        q: { ms: 'Apakah elemen dalam video TikTok yang boleh mencetuskan pembentukan persepsi awal penonton?', en: 'Which elements in a TikTok video can trigger initial perception formation?' },
+        opts: [
+          { ms: 'Kapsyen, muzik, visual dan cara mesej disampaikan', en: 'Captions, music, visuals, and message delivery' },
+          { ms: 'Hanya jenis telefon pintar penonton', en: 'Only the viewer’s smartphone model' },
+          { ms: 'Warna bateri telefon', en: 'The battery icon color' }
+        ],
+        correct: 0,
+        exp: { ms: 'Bahagian 4.1 menyatakan kapsyen, muzik, visual dan mesej mempengaruhi tafsiran awal penonton.', en: 'Section 4.1 states captions, music, visuals, and messaging influence initial viewer interpretation.' }
+      },
+      {
+        q: { ms: 'Apakah pengajaran utama daripada kes penjual jagung yang memaparkan papan tanda menghina kaum lain?', en: 'What is the main lesson from the corn seller case displaying an insulting racial sign?' },
+        opts: [
+          { ms: 'Perbuatan rasis boleh mencetuskan reaksi balas dan generalisasi di ruangan komen', en: 'Racist acts trigger backlash and generalisations in the comments' },
+          { ms: 'Ia meningkatkan keharmonian masyarakat', en: 'It improves community harmony' },
+          { ms: 'Pengguna tidak patut menegur kesilapan', en: 'Users should never speak up against wrongdoings' }
+        ],
+        correct: 0,
+        exp: { ms: 'Kejadian individu boleh merebak menjadi perdebatan perkauman jika pengguna gagal mengawal bahasa dan emosi.', en: 'Individual incidents can escalate into racial debates if users fail to manage language and emotions.' }
+      },
+      {
+        q: { ms: 'Mengapakah tindakan seorang individu Melayu di TikTok TIDAK boleh dikaitkan dengan seluruh kaum?', en: 'Why must one Malay individual’s action on TikTok NOT be tied to the entire race?' },
+        opts: [
+          { ms: 'Setiap individu mempunyai latar belakang dan tingkah laku berbeza', en: 'Every individual has a different background and behaviour' },
+          { ms: 'Video TikTok hanya bertahan 24 jam', en: 'TikTok videos only last 24 hours' },
+          { ms: 'Komen negatif akan hilang sendiri', en: 'Negative comments disappear automatically' }
+        ],
+        correct: 0,
+        exp: { ms: 'Generalisasi mencipta stereotaip yang tidak adil terhadap keseluruhan kumpulan masyarakat.', en: 'Generalisations create unfair stereotypes against an entire community.' }
+      },
+      {
+        q: { ms: 'Apa yang berlaku apabila komen negatif mendapat banyak tanda suka (likes) dan diulang?', en: 'What happens when a negative comment gets many likes and is repeated?' },
+        opts: [
+          { ms: 'Tanggapan salah itu dianggap normal dan diterima ramai', en: 'The false perception feels normal and widely accepted' },
+          { ms: 'Ia secara automatik menamatkan salah faham', en: 'It automatically ends misunderstandings' },
+          { ms: 'Tiada kesan langsung kepada masyarakat', en: 'It has no effect on society' }
+        ],
+        correct: 0,
+        exp: { ms: 'Bahagian 4.3 menjelaskan interaksi berulang menyebarkan persepsi sehingga dianggap kebenaran umum.', en: 'Section 4.3 explains repeated interactions spread perceptions until they feel like common truth.' }
+      },
+      {
+        q: { ms: 'Manakah antara berikut merupakan langkah penambahbaikan dalam Bahagian 5.0 laporan?', en: 'Which of the following is a recommended step in Section 5.0 of the report?' },
+        opts: [
+          { ms: 'Gunakan bahasa sopan, elak stereotaip, nilai konteks & hormati kepelbagaian', en: 'Use polite language, avoid stereotypes, evaluate context & respect diversity' },
+          { ms: 'Kongsi semua video tular tanpa semakan fakta', en: 'Share every viral video without fact-checking' },
+          { ms: 'Sokong komen paling pedas di ruangan komen', en: 'Support the harshest comments online' }
+        ],
+        correct: 0,
+        exp: { ms: '4 langkah inilah kunci untuk menjadikan TikTok platform ilmu dan perpaduan!', en: 'These 4 steps are the key to making TikTok a platform for knowledge and unity!' }
+      }
+    ];
+
+    // ==================== GAME 3 DATA (4 SCENARIOS) ====================
+    const g3Data = [
+      {
+        tag: { ms: 'Tular di FYP', en: 'Trending on FYP' },
+        title: { ms: 'Klip Video Individu Bersikap Kasar', en: 'Viral Clip of a Rude Individual' },
+        desc: { ms: 'Sebuah klip 10 saat menunjukkan seorang individu membuat kenyataan sensitif. Ruangan komen mula menyalahkan seluruh kaum. Apa tindakan anda?', en: 'A 10-second clip shows one individual making a sensitive remark. Comments start blaming the whole race. What do you do?' },
+        choices: [
+          { label: { ms: '💬 Komen matang: bezakan individu dengan kaum', en: '💬 Comment maturely: separate individual from race' }, harmony: 20, stereo: -15, res: { ms: 'Syabas! Komen anda menenangkan suasana dan menghentikan generalisasi.', en: 'Awesome! Your comment calms the thread and stops generalisation.' } },
+          { label: { ms: '😡 Kongsi semula sambil marah & label seluruh kaum', en: '😡 Repost angrily & label the entire race' }, harmony: -25, stereo: 30, res: { ms: 'Kemas kini marah anda mencetuskan gelombang kebencian baharu.', en: 'Your angry repost sparks a fresh wave of hate.' } },
+          { label: { ms: '🚩 Laporkan (Report) kandungan berunsur kebencian', en: '🚩 Report the hate speech content' }, harmony: 15, stereo: -10, res: { ms: 'Langkah bijak! Anda membantu menyekat penyebaran kandungan toksik.', en: 'Smart move! You help stop toxic content from spreading.' } }
+        ]
+      },
+      {
+        tag: { ms: 'Ruangan Komen Panas', en: 'Heated Comment Section' },
+        title: { ms: 'Komen Sindiran Tentang Etika Kerja', en: 'Sarcastic Comment on Work Ethic' },
+        desc: { ms: 'Anda nampak komen sindiran melabel satu kaum sebagai malas mendapat 2,000 tanda suka.', en: 'You see a sarcastic comment labeling an entire race as lazy with 2,000 likes.' },
+        choices: [
+          { label: { ms: '😂 Tekan Like & tambah ejekan', en: '😂 Like it & add more mockery' }, harmony: -20, stereo: 25, res: { ms: 'Menyokong stereotaip membuatkan tanggapan salah kelihatan normal.', en: 'Supporting stereotypes makes false perceptions seem normal.' } },
+          { label: { ms: '🤝 Balas dengan sopan bahawa rajin/malas sifat individu', en: '🤝 Reply politely that work ethic is individual, not racial' }, harmony: 20, stereo: -15, res: { ms: 'Penjelasan berhemah mematahkan stereotaip dengan matang!', en: 'A polite reply dismantles the stereotype maturely!' } }
+        ]
+      },
+      {
+        tag: { ms: 'Konteks Tidak Lengkap', en: 'Missing Context' },
+        title: { ms: 'Video Kapsyen Sensasi Tanpa Sumber', en: 'Sensational Caption Without Source' },
+        desc: { ms: 'Sebuah video guna muzik dramatik & kapsyen panas tentang isu tempatan tanpa tunjuk punca sebenar.', en: 'A video uses dramatic music & a heated caption about a local issue without showing the real cause.' },
+        choices: [
+          { label: { ms: '🔍 Semak berita penuh & sumber sahih dulu', en: '🔍 Check full news & reliable sources first' }, harmony: 20, stereo: -10, res: { ms: 'Tepat! Menilai konteks mengelakkan salah faham (Bahagian 5.0).', en: 'Right on! Checking context prevents misunderstandings (Section 5.0).' } },
+          { label: { ms: '📲 Terus buat kesimpulan & komen negatif', en: '📲 Jump to conclusions & comment negatively' }, harmony: -20, stereo: 20, res: { ms: 'Tanggapan tanpa konteks mencetuskan prasangka dalam masyarakat.', en: 'Assumptions without context fuel prejudice in society.' } }
+        ]
+      },
+      {
+        tag: { ms: 'Peluang Positif', en: 'Positive Opportunity' },
+        title: { ms: 'Video Perkongsian Budaya Malaysia', en: 'Malaysian Culture Sharing Video' },
+        desc: { ms: 'Rakan anda memuat naik video tentang makanan & tradisi Melayu yang dinikmati bersama jiran pelbagai kaum.', en: 'Your friend posts a video about Malay food & traditions enjoyed by neighbors of all races.' },
+        choices: [
+          { label: { ms: '❤️ Sokong, kongsi & tulis komen positif', en: '❤️ Like, share & leave a positive comment' }, harmony: 25, stereo: -15, res: { ms: 'Terbaik! Interaksi positif menguatkan perpaduan di TikTok!', en: 'Amazing! Positive interactions strengthen unity on TikTok!' } },
+          { label: { ms: '⏭️ Langkau tanpa reaksi', en: '⏭️ Skip without reacting' }, harmony: 5, stereo: 0, res: { ms: 'Sokongan anda sebenarnya boleh bantu video positif jadi lebih tular.', en: 'Your support could help positive videos reach more people.' } }
+        ]
+      }
+    ];
+
+    // ==================== LANGUAGE SWITCHER ====================
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      const btnMs = document.getElementById('btn-lang-ms');
+      const btnEn = document.getElementById('btn-lang-en');
+      if (lang === 'ms') {
+        btnMs.className = 'px-3 py-1 rounded-full text-xs font-extrabold transition bg-tt-cyan text-slate-950 shadow';
+        btnEn.className = 'px-3 py-1 rounded-full text-xs font-extrabold transition text-slate-300 hover:text-white';
+      } else {
+        btnEn.className = 'px-3 py-1 rounded-full text-xs font-extrabold transition bg-tt-cyan text-slate-950 shadow';
+        btnMs.className = 'px-3 py-1 rounded-full text-xs font-extrabold transition text-slate-300 hover:text-white';
+      }
+
+      document.getElementById('header-title').textContent = i18n[lang].headerTitle;
+      document.getElementById('header-subtitle').textContent = i18n[lang].headerSubtitle;
+      document.getElementById('btn-qr-label').textContent = i18n[lang].btnQrLabel;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (i18n[lang][k]) el.textContent = i18n[lang][k];
+      });
+
+      if (!document.getElementById('view-game1').classList.contains('hidden')) renderGame1();
+      if (!document.getElementById('view-game2').classList.contains('hidden')) renderGame2();
+      if (!document.getElementById('view-game3').classList.contains('hidden')) renderGame3();
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateTo(view) {
+      clearInterval(g1TimerInterval);
+      ['view-hub', 'view-game1', 'view-game2', 'view-game3'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('view-' + view).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (scores.g1 !== null) document.getElementById('hub-score-g1').textContent = `${scores.g1}/${g1Data.length}`;
+      if (scores.g2 !== null) document.getElementById('hub-score-g2').textContent = `${scores.g2}/${g2Data.length}`;
+      if (scores.g3 !== null) document.getElementById('hub-score-g3').textContent = `${scores.g3}%`;
+    }
+
+    function startGame(num) {
+      if (num === 1) {
+        g1Idx = 0; g1Score = 0; g1Streak = 0; g1Pts = 0;
+        document.getElementById('g1-play-area').classList.remove('hidden');
+        document.getElementById('g1-end-screen').classList.add('hidden');
+        document.getElementById('g1-total').textContent = g1Data.length;
+        navigateTo('game1');
+        renderGame1();
+      } else if (num === 2) {
+        g2Idx = 0; g2Score = 0;
+        document.getElementById('g2-play-area').classList.remove('hidden');
+        document.getElementById('g2-end-screen').classList.add('hidden');
+        document.getElementById('g2-total').textContent = g2Data.length;
+        navigateTo('game2');
+        renderGame2();
+      } else if (num === 3) {
+        g3Idx = 0; g3Harmony = 50; g3Stereo = 30;
+        document.getElementById('g3-play-area').classList.remove('hidden');
+        document.getElementById('g3-end-screen').classList.add('hidden');
+        updateMeters();
+        navigateTo('game3');
+        renderGame3();
+      }
+    }
+
+    // ==================== GAME 1 LOGIC ====================
+    let g1Idx = 0, g1Score = 0, g1Streak = 0, g1Pts = 0, g1Time = 20, g1TimerInterval = null;
+
+    function startG1Timer() {
+      clearInterval(g1TimerInterval);
+      g1Time = 20;
+      document.getElementById('g1-timer-val').textContent = g1Time;
+      document.getElementById('g1-timer-bar').style.width = '100%';
+      g1TimerInterval = setInterval(() => {
+        g1Time--;
+        document.getElementById('g1-timer-val').textContent = Math.max(0, g1Time);
+        document.getElementById('g1-timer-bar').style.width = `${(g1Time / 20) * 100}%`;
+        if (g1Time <= 0) {
+          clearInterval(g1TimerInterval);
+          answerGame1('timeout');
+        }
+      }, 1000);
+    }
+
+    function renderGame1() {
+      if (g1Idx >= g1Data.length) return;
+      const item = g1Data[g1Idx];
+      document.getElementById('g1-score').textContent = g1Score;
+      document.getElementById('g1-streak').textContent = g1Streak;
+      document.getElementById('g1-points').textContent = g1Pts;
+      document.getElementById('g1-progress-text').textContent = `${currentLang === 'ms' ? 'Komen' : 'Comment'} ${g1Idx + 1}/${g1Data.length}`;
+      document.getElementById('g1-mascot-msg').textContent = currentLang === 'ms'
+        ? 'Cuba baca komen ni! Harmoni ke atau Prasangka?'
+        : 'Read this comment! Harmonious or Prejudiced?';
+      setMascotState('g1-mascot', 'boy', 'neutral');
+
+      document.getElementById('g1-video-context').textContent = item.context[currentLang];
+      document.getElementById('g1-avatar').textContent = item.avatar;
+      document.getElementById('g1-username').textContent = item.user;
+      document.getElementById('g1-likes').textContent = item.likes;
+      document.getElementById('g1-comment-text').textContent = item.comment[currentLang];
+      document.getElementById('g1-actions').classList.remove('hidden');
+      document.getElementById('g1-feedback').classList.add('hidden');
+      startG1Timer();
+    }
+
+    function answerGame1(choice) {
+      clearInterval(g1TimerInterval);
+      const item = g1Data[g1Idx];
+      const isCorrect = choice === item.answer;
+      if (isCorrect) {
+        g1Score++; g1Streak++;
+        const bonus = 100 + g1Streak * 20;
+        g1Pts += bonus;
+        playSound('correct');
+        setMascotState('g1-mascot', 'boy', 'happy');
+        showScorePopup(`+${bonus}!`, '#06d6a0');
+        document.getElementById('g1-mascot-msg').textContent = currentLang === 'ms' ? 'Mantap! Pilihan yang tepat!' : 'Awesome! Spot on choice!';
+      } else {
+        g1Streak = 0;
+        playSound('wrong');
+        setMascotState('g1-mascot', 'boy', 'shock');
+        const area = document.getElementById('g1-play-area');
+        area.classList.add('shake-screen');
+        setTimeout(() => area.classList.remove('shake-screen'), 420);
+        document.getElementById('g1-mascot-msg').textContent = choice === 'timeout'
+          ? (currentLang === 'ms' ? 'Masa tamat!' : 'Time is up!')
+          : (currentLang === 'ms' ? 'Alamak! Tengok penerangan di bawah ya.' : 'Oops! Check the explanation below.');
+      }
+
+      document.getElementById('g1-score').textContent = g1Score;
+      document.getElementById('g1-streak').textContent = g1Streak;
+      document.getElementById('g1-points').textContent = g1Pts;
+      document.getElementById('g1-actions').classList.add('hidden');
+
+      const fb = document.getElementById('g1-feedback');
+      fb.className = `rounded-2xl p-4 sm:p-5 border-2 text-sm space-y-3 ${isCorrect ? 'bg-tt-mint/15 border-tt-mint' : 'bg-tt-pink/15 border-tt-pink'}`;
+      document.getElementById('g1-feedback-title').textContent = isCorrect ? i18n[currentLang].correctLabel : i18n[currentLang].wrongLabel;
+      document.getElementById('g1-feedback-title').className = `font-cartoon font-bold text-lg ${isCorrect ? 'text-tt-mint' : 'text-tt-pink'}`;
+      document.getElementById('g1-feedback-desc').textContent = item.exp[currentLang];
+      fb.classList.remove('hidden');
+    }
+
+    function nextGame1() {
+      g1Idx++;
+      if (g1Idx >= g1Data.length) {
+        if (scores.g1 === null || g1Score > scores.g1) scores.g1 = g1Score;
+        document.getElementById('g1-play-area').classList.add('hidden');
+        document.getElementById('g1-end-screen').classList.remove('hidden');
+        setMascotState('g1-end-mascot', 'boy', 'happy');
+        document.getElementById('g1-final-score').textContent = `${g1Score}/${g1Data.length}`;
+        document.getElementById('g1-final-pts').textContent = g1Pts;
+        document.getElementById('g1-end-msg').textContent = currentLang === 'ms'
+          ? 'Terima kasih kerana membantu menapis komen berunsur stereotaip di TikTok!'
+          : 'Thank you for filtering out stereotyping comments on TikTok!';
+        playSound('fanfare');
+        fireConfetti();
+      } else {
+        renderGame1();
+      }
+    }
+
+    // ==================== GAME 2 LOGIC ====================
+    let g2Idx = 0, g2Score = 0;
+
+    function renderGame2() {
+      if (g2Idx >= g2Data.length) return;
+      const item = g2Data[g2Idx];
+      document.getElementById('g2-score').textContent = g2Score;
+      document.getElementById('g2-qnum').textContent = g2Idx + 1;
+      document.getElementById('g2-progress').style.width = `${((g2Idx + 1) / g2Data.length) * 100}%`;
+      document.getElementById('g2-question').textContent = item.q[currentLang];
+      document.getElementById('g2-feedback').classList.add('hidden');
+      setMascotState('g2-mascot', 'girl', 'think');
+
+      const optsEl = document.getElementById('g2-options');
+      optsEl.innerHTML = '';
+      item.opts.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-3d w-full text-left p-4 rounded-2xl border-2 border-white/15 bg-slate-900/80 hover:border-tt-gold text-sm sm:text-base text-white font-bold';
+        btn.textContent = opt[currentLang];
+        btn.onclick = () => answerGame2(i);
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function answerGame2(choice) {
+      const item = g2Data[g2Idx];
+      const isCorrect = choice === item.correct;
+      if (isCorrect) {
+        g2Score++;
+        playSound('correct');
+        setMascotState('g2-mascot', 'girl', 'happy');
+        showScorePopup('+100!', '#ffd166');
+        fireConfetti();
+      } else {
+        playSound('wrong');
+        setMascotState('g2-mascot', 'girl', 'shock');
+      }
+      document.getElementById('g2-score').textContent = g2Score;
+
+      document.querySelectorAll('#g2-options button').forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.correct) {
+          b.className = 'w-full text-left p-4 rounded-2xl border-2 border-tt-mint bg-tt-mint/20 text-sm sm:text-base text-tt-mint font-extrabold';
+        } else if (i === choice && !isCorrect) {
+          b.className = 'w-full text-left p-4 rounded-2xl border-2 border-tt-pink bg-tt-pink/20 text-sm sm:text-base text-tt-pink font-extrabold';
+        } else {
+          b.className = 'w-full text-left p-4 rounded-2xl border border-white/10 bg-slate-900/40 text-sm sm:text-base text-slate-500';
+        }
+      });
+
+      const fb = document.getElementById('g2-feedback');
+      fb.className = `rounded-2xl p-4 sm:p-5 border-2 text-sm space-y-3 ${isCorrect ? 'bg-tt-mint/15 border-tt-mint' : 'bg-tt-pink/15 border-tt-pink'}`;
+      document.getElementById('g2-feedback-title').textContent = isCorrect ? i18n[currentLang].correctLabel : i18n[currentLang].wrongLabel;
+      document.getElementById('g2-feedback-title').className = `font-cartoon font-bold text-lg ${isCorrect ? 'text-tt-mint' : 'text-tt-pink'}`;
+      document.getElementById('g2-feedback-desc').textContent = item.exp[currentLang];
+      fb.classList.remove('hidden');
+    }
+
+    function nextGame2() {
+      g2Idx++;
+      if (g2Idx >= g2Data.length) {
+        if (scores.g2 === null || g2Score > scores.g2) scores.g2 = g2Score;
+        document.getElementById('g2-play-area').classList.add('hidden');
+        document.getElementById('g2-end-screen').classList.remove('hidden');
+        setMascotState('g2-end-mascot', 'girl', 'happy');
+        document.getElementById('g2-final-score').textContent = `${g2Score}/${g2Data.length}`;
+        document.getElementById('g2-end-msg').textContent = currentLang === 'ms'
+          ? 'Hebat! Anda benar-benar memahami dapatan laporan pameran ini.'
+          : 'Great job! You truly understand the findings of this exhibition report.';
+        playSound('fanfare');
+        fireConfetti();
+      } else {
+        renderGame2();
+      }
+    }
+
+    // ==================== GAME 3 LOGIC ====================
+    let g3Idx = 0, g3Harmony = 50, g3Stereo = 30;
+
+    function updateMeters() {
+      g3Harmony = Math.max(0, Math.min(100, g3Harmony));
+      g3Stereo = Math.max(0, Math.min(100, g3Stereo));
+      document.getElementById('g3-harmony-val').textContent = `${g3Harmony}%`;
+      document.getElementById('g3-harmony-bar').style.width = `${g3Harmony}%`;
+      document.getElementById('g3-stereo-val').textContent = `${g3Stereo}%`;
+      document.getElementById('g3-stereo-bar').style.width = `${g3Stereo}%`;
+
+      // Animated Community Crowd Reactions
+      const crowd = document.getElementById('g3-crowd');
+      const totalIcons = 8;
+      const happyCount = Math.round((g3Harmony / 100) * totalIcons);
+      crowd.innerHTML = '';
+      for (let i = 0; i < totalIcons; i++) {
+        const span = document.createElement('span');
+        const isHappy = i < happyCount;
+        span.className = 'text-2xl sm:text-3xl transition-transform hover:scale-125 inline-block';
+        span.textContent = isHappy ? (i % 2 === 0 ? '😊' : '💚') : (i % 2 === 0 ? '😠' : '💔');
+        crowd.appendChild(span);
+      }
+    }
+
+    function renderGame3() {
+      if (g3Idx >= g3Data.length) return;
+      const item = g3Data[g3Idx];
+      document.getElementById('g3-snum').textContent = g3Idx + 1;
+      document.getElementById('g3-tag').textContent = item.tag[currentLang];
+      document.getElementById('g3-title').textContent = item.title[currentLang];
+      document.getElementById('g3-desc').textContent = item.desc[currentLang];
+      document.getElementById('g3-feedback').classList.add('hidden');
+      setMascotState('g3-mascot', 'boy', 'think');
+
+      const choicesEl = document.getElementById('g3-choices');
+      choicesEl.innerHTML = '';
+      choicesEl.classList.remove('hidden');
+      item.choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-3d w-full text-left p-4 rounded-2xl border-2 border-white/15 bg-slate-900/80 hover:border-tt-mint text-sm sm:text-base text-white font-bold';
+        btn.textContent = ch.label[currentLang];
+        btn.onclick = () => chooseGame3(ch);
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function chooseGame3(ch) {
+      g3Harmony += ch.harmony;
+      g3Stereo += ch.stereo;
+      updateMeters();
+      if (ch.harmony > 0) {
+        playSound('correct');
+        setMascotState('g3-mascot', 'boy', 'happy');
+        showScorePopup(`+${ch.harmony}% 💚`, '#06d6a0');
+      } else {
+        playSound('wrong');
+        setMascotState('g3-mascot', 'boy', 'shock');
+        showScorePopup(`${ch.harmony}% 💚`, '#ff0050');
+      }
+      document.getElementById('g3-choices').classList.add('hidden');
+      document.getElementById('g3-feedback-title').textContent = `${currentLang === 'ms' ? 'Kesan Interaksi' : 'Ripple Effect'} (${ch.harmony >= 0 ? '+' : ''}${ch.harmony}% ${currentLang === 'ms' ? 'Harmoni' : 'Harmony'})`;
+      document.getElementById('g3-feedback-desc').textContent = ch.res[currentLang];
+      document.getElementById('g3-feedback').classList.remove('hidden');
+    }
+
+    function nextGame3() {
+      g3Idx++;
+      if (g3Idx >= g3Data.length) {
+        if (scores.g3 === null || g3Harmony > scores.g3) scores.g3 = g3Harmony;
+        document.getElementById('g3-play-area').classList.add('hidden');
+        document.getElementById('g3-end-screen').classList.remove('hidden');
+        if (g3Harmony >= 75) {
+          document.getElementById('g3-badge-icon').textContent = '🕊️';
+          document.getElementById('g3-badge-title').textContent = currentLang === 'ms' ? 'Duta Perpaduan Digital' : 'Digital Unity Ambassador';
+          document.getElementById('g3-badge-desc').textContent = currentLang === 'ms'
+            ? 'Tindakan matang anda meningkatkan keharmonian & mematahkan stereotaip!'
+            : 'Your mature actions boosted harmony & dismantled stereotypes!';
+          playSound('fanfare');
+          fireConfetti();
+        } else {
+          document.getElementById('g3-badge-icon').textContent = '⚖️';
+          document.getElementById('g3-badge-title').textContent = currentLang === 'ms' ? 'Pengguna Media Sosial Prihatin' : 'Mindful Social Media User';
+          document.getElementById('g3-badge-desc').textContent = currentLang === 'ms'
+            ? 'Cuba amalkan 4 langkah interaksi sihat untuk tingkatkan lagi Meter Keharmonian!'
+            : 'Try practicing the 4 healthy interaction steps to raise the Harmony Meter even higher!';
+        }
+      } else {
+        renderGame3();
+      }
+    }
+
+    // ==================== QR CODE GENERATOR ====================
+    function openQRModal() {
+      const modal = document.getElementById('qr-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const input = document.getElementById('qr-url-input');
+      if (!input.value) input.value = window.location.href;
+      generateQRCode();
+    }
+
+    function closeQRModal() {
+      const modal = document.getElementById('qr-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function generateQRCode() {
+      const url = document.getElementById('qr-url-input').value.trim() || window.location.href;
+      const container = document.getElementById('qrcode');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: url,
+        width: 192,
+        height: 192,
+        colorDark: '#0c0824',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    function downloadQR() {
+      const canvas = document.querySelector('#qrcode canvas');
+      const img = document.querySelector('#qrcode img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'QR_Pameran_TikTok_2D_3D.png';
+      a.click();
+      showToast(currentLang === 'ms' ? 'Kod QR berjaya dimuat turun!' : 'QR Code downloaded!');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // ==================== INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      setMascotState('hub-mascot-1', 'boy', 'happy');
+      setMascotState('hub-mascot-2', 'girl', 'neutral');
+      setLanguage('ms');
+      init3DScene();
+      attachTiltEffects();
+    });
+  </script>
+</body>
+</html>
